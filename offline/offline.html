@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- APP_CSP -->
+  <title>Fibonacci Search Method</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%23145bc5'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-family='Cambria Math,Cambria,Georgia,serif' font-style='italic' font-weight='700' font-size='22' fill='%23ffffff'%3E%C6%92%3C/text%3E%3C/svg%3E">
+  <style>/* APP_STYLES */</style>
+</head>
+<body>
+<div class="app-shell" id="app-shell" data-view="lab" data-method="fib">
+  <header class="app-header"><div class="header-inner">
+    <div class="brand-group">
+      <div class="brand"><span class="brand-logo" id="brand-logo" aria-hidden="true">ƒ</span><h1 class="brand-name" id="brand-name">Fibonacci Search Method</h1></div>
+      <div class="method-switch" id="method-switch" role="group" aria-label="Optimization method">
+        <button class="method-btn" type="button" data-method="fib" aria-pressed="true">Fibonacci Search</button>
+        <button class="method-btn" type="button" data-method="gss" aria-pressed="false">Golden Section</button>
+      </div>
+    </div>
+    <div class="run-summary" id="summary" role="status"><span id="summary-label">Current bracket</span> <strong id="final-bracket"></strong></div>
+    <div class="run-summary" id="learn-pill" role="status" hidden></div>
+    <nav class="header-actions" aria-label="Main navigation">
+      <div class="view-switch" role="group" aria-label="Workspace view">
+        <button class="nav-button" id="lab-nav" type="button" aria-current="page">Calculator</button>
+        <button class="nav-button" id="learn-nav" type="button">Learn</button>
+      </div>
+      <button class="icon-button" id="theme" type="button" aria-label="Switch color theme" title="Switch color theme">◐</button>
+    </nav>
+  </div></header>
+  <main class="app-main">
+    <div class="workspace" id="workspace" data-panel="plot">
+      <nav class="workspace-nav" id="workspace-nav" aria-label="Calculator panels">
+        <button class="nav-button" type="button" data-panel="plot" aria-pressed="true" aria-controls="plot-panel">Plot</button>
+        <button class="nav-button" type="button" data-panel="setup" aria-pressed="false" aria-controls="setup-panel">Setup</button>
+        <button class="nav-button" type="button" data-panel="inspector" aria-pressed="false" aria-controls="inspector-panel">Steps</button>
+        <button class="nav-button" type="button" data-panel="history" aria-pressed="false" aria-controls="history-panel">History</button>
+      </nav>
+      <aside class="panel setup" id="setup-panel" aria-labelledby="setup-heading">
+        <div class="panel-head"><div><h2 id="setup-heading">Set-up</h2></div></div>
+        <form class="setup-form" id="setup" novalidate>
+          <div class="goal-field" id="goal-field" hidden>
+            <span class="field-label objective-label">Optimization goal</span>
+            <div class="goal-toggle" id="goal-toggle" role="group" aria-label="Optimization goal">
+              <button class="goal-btn" type="button" data-goal="min" aria-pressed="true">Minimize</button>
+              <button class="goal-btn" type="button" data-goal="max" aria-pressed="false">Maximize</button>
+            </div>
+          </div>
+          <label class="field-label objective-label" for="objective">Objective function <em class="math">f(x)</em></label>
+          <input class="expression-input" id="objective" name="expression" type="text" maxlength="220" spellcheck="false" autocomplete="off">
+          <div class="field-grid" id="field-grid">
+            <div><label class="field-label" for="a">Lower bound <em class="math">a<sub>0</sub></em></label><input class="number-input" name="a" id="a" type="text" inputmode="decimal"></div>
+            <div><label class="field-label" for="b">Upper bound <em class="math">b<sub>0</sub></em></label><input class="number-input" name="b" id="b" type="text" inputmode="decimal"></div>
+            <div><label class="field-label" for="tolerance">Tolerance <em class="math">ε</em></label><input class="number-input" name="tolerance" id="tolerance" type="text" inputmode="decimal"></div>
+            <div id="perturbation-field"><label class="field-label" for="perturbation"><span class="sr-only">Final split parameter </span><em class="math">ε<sub>1</sub></em></label><input class="number-input" name="perturbation" id="perturbation" type="text" inputmode="decimal"></div>
+          </div>
+          <button class="button primary calculate" type="submit">Calculate</button>
+          <p class="form-error" id="error" role="alert" hidden></p><p class="field-help pending" id="pending" role="status" hidden>Calculate to apply your changes.</p>
+        </form>
+        <div class="sequence" id="fib-sequence-box"><div class="sequence-heading"><h3>Fibonacci sequence</h3></div><ol class="fib-list" id="sequence"></ol><div class="plan-detail"><span>Planned iterations</span><strong id="count"></strong></div><div class="plan-detail"><span>Reduction bound</span><strong id="bound"></strong></div></div>
+        <div class="sequence gss-summary-box" id="gss-summary-box" hidden>
+          <div class="sequence-heading"><h3>Golden ratio</h3></div>
+          <div class="gss-const-grid">
+            <div class="gss-const-card"><span class="gss-const-sym">p = (3&minus;&radic;5)/2</span><strong id="gss-p-val">0.381966</strong></div>
+            <div class="gss-const-card"><span class="gss-const-sym">1&minus;p = (&radic;5&minus;1)/2</span><strong id="gss-1mp-val">0.618034</strong></div>
+          </div>
+          <div class="plan-detail"><span>Shrink per step</span><strong>38.2%</strong></div>
+          <div class="plan-detail"><span>Iterations to stop</span><strong id="gss-count"></strong></div>
+        </div>
+      </aside>
+      <section class="panel visualizer" id="plot-panel" aria-labelledby="plot-title">
+        <div class="panel-head with-action"><div><h2 id="plot-title">Plot</h2></div><output class="step-pill" id="plot-step"></output></div>
+        <div class="plot-toolbar"><span class="teacher-cue" id="teacher-cue"></span><code class="equation" id="equation"></code><div class="zoom-group"><button class="icon-button" id="zoom" type="button" aria-label="Auto-zoom into retained bracket" title="Auto-zoom into retained bracket" aria-pressed="true">⊕</button><button class="icon-button zoom-full-btn" id="zoom-reset" type="button" aria-label="Show full interval" title="Show full interval">⊖ <span>Full view</span></button></div></div>
+        <div class="plot-minimap" id="plot-minimap">
+          <div class="minimap-group">
+            <span class="minimap-bound" id="minimap-a"></span>
+            <div class="minimap-track" aria-hidden="true">
+              <div class="minimap-view" id="minimap-view"></div>
+              <div class="minimap-bracket" id="minimap-bracket"></div>
+            </div>
+            <span class="minimap-bound" id="minimap-b"></span>
+            <span class="minimap-zoom" id="minimap-zoom">1.0×</span>
+          </div>
+          <div class="legend plot-inline-legend"><span><i class="legend-solid"></i>f(x)</span><span><i class="legend-keep"></i>Retained</span><span><i class="legend-discard"></i>Discarded</span><span><i class="legend-current"></i>Bounds</span></div>
+        </div>
+        <div class="chart-frame" id="chart-frame"><svg class="chart" id="chart" viewBox="0 0 640 338" role="img" aria-label="Objective function and interval"></svg></div>
+        <div class="plot-narration" id="plot-narration" aria-live="polite" aria-atomic="true"></div>
+      </section>
+      <aside class="panel inspector" id="inspector-panel" aria-labelledby="inspector-title">
+        <div class="panel-head"><div><h2 id="inspector-title">Steps</h2></div></div><div class="inspector-body" id="inspector"></div>
+      </aside>
+      <section class="panel transport" aria-label="Iteration playback">
+        <div class="playback-bar"><div class="playback-buttons"><button class="button secondary control" id="previous" type="button" aria-label="Previous step" aria-keyshortcuts="ArrowLeft"><b aria-hidden="true">‹</b><span>Previous</span></button><button class="button primary play" id="play" type="button" aria-keyshortcuts="Space">Play</button><button class="button secondary control" id="next" type="button" aria-label="Next step" aria-keyshortcuts="ArrowRight"><b aria-hidden="true">›</b><span>Next</span></button><button class="button icon-button reset" id="reset" type="button" aria-label="Reset to start" title="Reset to start" aria-keyshortcuts="Home">↻</button></div><div class="speed-control"><label for="speed">Speed</label><select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select><label for="mode">Mode</label><select id="mode"><option value="explain" selected>Explain</option><option value="quick">Quick</option><option value="instant">Instant</option></select></div></div>
+        <div class="timeline"><label for="timeline">Timeline</label><input id="timeline" type="range" min="0" max="1" step="0.005" value="0"><output id="progress" for="timeline"></output></div>
+      </section>
+      <section class="panel history" id="history-panel" aria-labelledby="history-heading">
+        <div class="history-toolbar"><h2 id="history-heading">Iteration history</h2><div class="export-actions"><button class="button secondary export" id="export" type="button">CSV</button><button class="button primary export" id="export-excel" type="button">Export Excel</button></div></div>
+        <div class="table-scroll" id="table-scroll" role="region" tabindex="0" aria-label="Scrollable iteration history"><table id="history-table"><thead id="history-head"><tr><th scope="col">k</th><th scope="col">a<sub>k</sub></th><th scope="col">b<sub>k</sub></th><th scope="col">p<sub>k</sub></th><th scope="col">α<sub>k</sub></th><th scope="col">β<sub>k</sub></th><th scope="col">f(α<sub>k</sub>)</th><th scope="col">f(β<sub>k</sub>)</th><th scope="col">Width</th><th scope="col">Retained interval</th><th scope="col" id="status-col">≤ ε</th></tr></thead><tbody id="rows"></tbody></table><p class="empty-table" id="empty" hidden>The starting interval already meets the tolerance.</p></div>
+        <div class="gss-approx-bar" id="gss-approx-bar" hidden>
+          <span>Final bracket <strong id="gss-bar-bracket"></strong></span>
+          <span>Width <strong id="gss-bar-width"></strong></span>
+          <span><em id="gss-bar-opt-label">Approx. minimizer</em> <strong id="gss-bar-opt"></strong></span>
+          <span>f(x*) <strong id="gss-bar-fopt"></strong></span>
+        </div>
+      </section>
+    </div>
+    <div class="learn-shell" id="learn" hidden>
+      <aside class="panel learn-steps" aria-label="Tutorial steps">
+        <div class="panel-head"><div><h2>Tutorial steps</h2></div></div>
+        <ol class="tutorial-stepper" id="learn-stepper"></ol>
+        <div class="learn-source-box">
+          <strong>Function source</strong>
+          <div class="learn-source-eq" id="learn-source-eq"></div>
+          <div class="learn-source-btns" role="group" aria-label="Tutorial function source">
+            <button class="button secondary" id="learn-use-lecture" type="button" aria-pressed="true">Lecture</button>
+            <button class="button secondary" id="learn-use-calc" type="button" aria-pressed="false">My Calculator</button>
+          </div>
+        </div>
+      </aside>
+      <section class="panel learn-stage" aria-labelledby="learn-stage-title">
+        <div class="panel-head"><div><h2 id="learn-stage-title">Step 1: Pick the interval &amp; Fibonacci term</h2></div></div>
+        <div class="learn-stage-body" id="learn-stage-body">
+          <div class="learn-svg-wrap" id="learn-svg-wrap"><svg class="learn-svg" id="learn-svg" viewBox="0 0 640 296" role="img" aria-label="Interactive optimization method diagram"></svg></div>
+          <div class="learn-sub" id="learn-sub"></div>
+        </div>
+        <div class="learn-stage-bar">
+          <button class="button secondary" id="learn-prev" type="button">← Previous</button>
+          <div class="learn-bar-mid">
+            <button class="button primary" id="learn-play" type="button">▶ Play Animation</button>
+            <button class="button secondary" id="learn-replay-all" type="button">Replay All</button>
+          </div>
+          <button class="button primary" id="learn-next" type="button">Next Step →</button>
+        </div>
+      </section>
+      <aside class="panel learn-sidebar" aria-labelledby="learn-side-title">
+        <div class="panel-head"><div><h2 id="learn-side-title">Formula &amp; controls</h2></div></div>
+        <div class="learn-side-body" id="learn-side-body"></div>
+      </aside>
+    </div>
+  </main>
+</div>
+  <script>/* APP_SCRIPT */</script>
+</body>
+</html>
