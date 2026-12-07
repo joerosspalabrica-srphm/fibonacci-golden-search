@@ -205,6 +205,7 @@ const offlineStyles = [
   read('./styles/inspector-history.css'),
   read('./styles/learn.css'),
   read('./styles/gss-theme.css'),
+  read('./styles/game.css'),
 ].join('\n');
 
 const stylesheet = compactCss(baseStyles + read(src + 'styles.css').replace(/^@import[^\n]*\n/, '') + offlineStyles);
@@ -231,6 +232,9 @@ const script = compactJs([
   read('./learn/fib-learn.js'),
   read('./learn/gss-learn.js'),
   read('./learn/learn-router.js'),
+  read('./game/game-audio.js'),
+  read('./game/game-characters.js'),
+  read('./game/game-engine.js'),
 ].join('\n'));
 
 const scriptHash = createHash('sha256').update(script, 'utf8').digest('base64');
