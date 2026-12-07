@@ -1,0 +1,445 @@
+/* ═══ Visual Math Keypad & Live Cambria Math Preview ═══ */
+.panel-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.math-keypad {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 5px;
+  margin-bottom: 4px;
+}
+.math-key {
+  min-width: 30px;
+  height: 25px;
+  padding: 0 7px;
+  border: 1px solid var(--panel-line);
+  border-radius: 2px;
+  background: var(--soft);
+  color: var(--text);
+  font-family: var(--math-font);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 120ms ease, background 120ms ease, color 120ms ease;
+}
+.math-key:hover,
+.math-key:focus-visible {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  color: var(--accent);
+}
+.math-live-preview {
+  min-height: 22px;
+  padding: 3px 8px;
+  margin-bottom: 6px;
+  border-left: 2.5px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 6%, var(--soft));
+  font-family: var(--math-font);
+  font-size: 0.86rem;
+  color: var(--text);
+  overflow-x: auto;
+  white-space: nowrap;
+}
+.math-live-preview.is-empty {
+  color: var(--muted);
+  font-family: var(--ui-font);
+  font-size: 0.74rem;
+  border-left-color: var(--panel-line);
+}
+
+/* ═══ Saved Custom Preset Chips & Game Mission Rank Badges ═══ */
+.calc-preset-chip.is-saved {
+  border-style: dashed;
+  border-color: var(--accent);
+  padding-right: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.calc-preset-chip .preset-del {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 2px;
+  font-size: 0.68rem;
+  line-height: 1;
+  color: var(--muted);
+}
+.calc-preset-chip .preset-del:hover {
+  background: var(--discard-fill);
+  color: var(--discard-line);
+}
+.game-mission-rank {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 5px;
+  border-radius: 2px;
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  background: color-mix(in srgb, var(--keep) 18%, var(--surface));
+  color: var(--keep);
+  border: 1px solid var(--keep);
+}
+
+/* ═══ Desmos-Style Hover Crosshair on Calculator Plot ═══ */
+.hover-crosshair {
+  pointer-events: none;
+}
+.hover-line {
+  stroke: var(--accent);
+  stroke-width: 1.1;
+  stroke-dasharray: 3 3;
+  opacity: 0.68;
+}
+.hover-bead {
+  fill: var(--surface);
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}
+.hover-pill-bg {
+  fill: var(--surface);
+  stroke: var(--accent);
+  stroke-width: 1.3;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.16));
+}
+.hover-pill-text {
+  fill: var(--text);
+  font-family: var(--ui-font);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ═══ Head-to-Head Race Mode (Prof. Gemino vs. Prof. Ferrariz) ═══ */
+.race-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 14px 18px;
+  max-width: 1420px;
+  margin: 0 auto;
+  width: 100%;
+}
+.race-setup-bar {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.race-setup-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.race-setup-top h2 {
+  margin: 0;
+  font-size: 1.02rem;
+}
+.race-presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.race-form {
+  display: grid;
+  grid-template-columns: minmax(210px, 2fr) repeat(4, minmax(76px, 0.7fr)) auto;
+  gap: 8px;
+  align-items: end;
+}
+.race-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.race-field label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+.race-field input {
+  width: 100%;
+  height: 34px;
+  padding: 4px 8px;
+  border: 1px solid var(--panel-line);
+  border-radius: 2px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.86rem;
+}
+.race-form-actions {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.race-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 14px;
+  flex-wrap: wrap;
+}
+.race-ctrl-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.race-step-badge {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text);
+  padding: 4px 9px;
+  border: 1px solid var(--panel-line);
+  border-radius: 2px;
+  background: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+.race-lanes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.race-lane {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-top: 3px solid var(--accent);
+}
+.race-lane.is-fib {
+  border-top-color: #1d4ed8;
+}
+.race-lane.is-gss {
+  border-top-color: #b45309;
+}
+.race-lane-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--soft);
+  border-bottom: 1px solid var(--panel-line);
+}
+.race-avatar {
+  width: 48px;
+  height: 48px;
+  border: 1.5px solid var(--panel-line);
+  border-radius: 3px;
+  background: var(--surface);
+  flex-shrink: 0;
+  overflow: hidden;
+}
+.race-avatar svg {
+  width: 100%;
+  height: 100%;
+}
+.race-lane-meta {
+  flex: 1;
+  min-width: 0;
+}
+.race-lane-title {
+  margin: 0;
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--text);
+}
+.race-lane-sub {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+.race-lane-status {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  padding: 3px 8px;
+  border-radius: 2px;
+  border: 1px solid var(--panel-line);
+  background: var(--surface);
+  color: var(--text);
+  white-space: nowrap;
+}
+.race-lane-status.is-done {
+  border-color: var(--keep);
+  color: var(--keep);
+  background: color-mix(in srgb, var(--keep) 12%, var(--surface));
+}
+.race-svg-wrap {
+  padding: 8px 10px 4px;
+  background: var(--surface);
+}
+.race-svg {
+  width: 100%;
+  height: 230px;
+  display: block;
+}
+.race-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 8px 12px 10px;
+  border-top: 1px solid var(--panel-line);
+  background: var(--soft);
+}
+.race-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.race-metric span {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+.race-metric strong {
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.race-bar-track {
+  height: 6px;
+  background: var(--track);
+  width: 100%;
+}
+.race-bar-fill {
+  height: 100%;
+  width: 100%;
+  transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.race-lane.is-fib .race-bar-fill {
+  background: #2563eb;
+}
+.race-lane.is-gss .race-bar-fill {
+  background: #d97706;
+}
+.race-verdict {
+  padding: 12px 16px;
+  border: 1.5px solid var(--keep);
+  background: color-mix(in srgb, var(--keep) 10%, var(--surface));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.race-verdict h3 {
+  margin: 0 0 2px;
+  font-size: 0.98rem;
+  color: var(--text);
+}
+.race-verdict p {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.game-transition[data-kind="race"] .gt-slice-top {
+  background: linear-gradient(135deg, #0b1c36 0%, #1d4ed8 52%, #b45309 100%);
+}
+.game-transition[data-kind="race"] .gt-slice-bot {
+  background: linear-gradient(315deg, #271506 0%, #0f766e 50%, #1e40af 100%);
+}
+
+@media (max-width: 960px) {
+  .race-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .race-lanes {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ═══ Print / Save as PDF CCS 239 Solution Sheet ═══ */
+.print-report {
+  display: none;
+}
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #111827 !important;
+    margin: 0;
+    padding: 0;
+  }
+  .app-shell,
+  .game-transition,
+  .game-cutscene {
+    display: none !important;
+  }
+  .print-report {
+    display: block !important;
+    padding: 18px 22px;
+    font-family: Bahnschrift, "Segoe UI", Arial, sans-serif;
+    color: #111827;
+    background: #ffffff;
+  }
+  .print-report-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    border-bottom: 2px solid #1d4ed8;
+    padding-bottom: 8px;
+    margin-bottom: 14px;
+  }
+  .print-report-head h1 {
+    margin: 0;
+    font-size: 18pt;
+  }
+  .print-report-meta {
+    font-size: 9.5pt;
+    color: #4b5563;
+  }
+  .print-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .print-stat {
+    border: 1px solid #d1d5db;
+    padding: 6px 9px;
+    border-radius: 2px;
+  }
+  .print-stat span {
+    display: block;
+    font-size: 8pt;
+    text-transform: uppercase;
+    color: #6b7280;
+  }
+  .print-stat strong {
+    font-size: 11pt;
+    font-family: "Cambria Math", Cambria, Georgia, serif;
+  }
+  .print-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 9pt;
+    margin-top: 8px;
+  }
+  .print-table th,
+  .print-table td {
+    border: 1px solid #cbd5e1;
+    padding: 4px 6px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .print-table th {
+    background: #f1f5f9;
+    font-weight: 700;
+    text-align: center;
+  }
+  .print-report-foot {
+    margin-top: 14px;
+    font-size: 8.5pt;
+    color: #6b7280;
+    border-top: 1px solid #e5e7eb;
+    padding-top: 6px;
+  }
+}

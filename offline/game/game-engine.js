@@ -190,6 +190,12 @@ function playModeTransition(kind, onMidpoint) {
     sub = targetMethod === 'gss' ? 'Golden Ratio · Visual Intuition' : 'Fibonacci Sequence · Visual Intuition';
     midMs = 180;
     totalMs = 490;
+  } else if (kind === 'race') {
+    crest = 'VS';
+    title = 'HEAD-TO-HEAD RACE';
+    sub = 'Prof. Gemino (Fibonacci) vs. Prof. Ferrariz (Golden Section)';
+    midMs = 200;
+    totalMs = 540;
   } else if (kind === 'method-fib') {
     crest = 'ƒ';
     title = 'FIBONACCI SEARCH';
@@ -274,6 +280,9 @@ function gameSetSetupDraft(draft, isBoss = false) {
       btn.setAttribute('aria-pressed', String(btn.dataset.gameGoal === gameState.goal));
     }
   }
+  if (typeof updateMathLivePreview === 'function') {
+    updateMathLivePreview('game-fx', 'game-math-preview');
+  }
   renderGameSetupPreview();
 }
 
@@ -346,15 +355,19 @@ function renderGameSetupScreen() {
 
   const list = gameCurrentMissionList();
   const activeIdx = gameState.missionIdx[activeMethod];
-  element('game-mission-grid').innerHTML = list.map((m, idx) => `
+  element('game-mission-grid').innerHTML = list.map((m, idx) => {
+    const savedRank = typeof getGameMissionRank === 'function' ? getGameMissionRank(m.id) : '';
+    const rankHtml = savedRank ? `<span class="game-mission-rank">★ ${escapeHtml(savedRank)}</span>` : '';
+    return `
     <button class="game-mission-btn" type="button" data-mission-idx="${idx}" aria-pressed="${idx === activeIdx}">
       <span class="game-mission-top">
-        <span class="game-mission-title">${escapeHtml(m.title)}</span>
+        <span class="game-mission-title">${escapeHtml(m.title)}${rankHtml}</span>
         <span class="game-mission-badge${m.isBoss ? ' is-boss' : ''}">${escapeHtml(m.badge)}</span>
       </span>
       <span class="game-mission-sub">${escapeHtml(m.draft.expression)}</span>
     </button>
-  `).join('');
+  `;
+  }).join('');
 
   const m = gameCurrentMission();
   const savedDraft = gameState.draft[activeMethod] || GAME_BLANK_DRAFTS[activeMethod];
@@ -1064,14 +1077,19 @@ function showGameVictory() {
     vicPortrait.innerHTML = renderGameCharacterSvg(activeMethod, gameState.isBossMission ? 'shocked' : 'victory');
   }
   const vicRank = element('game-vic-rank');
+  const computedRank = gameState.isBossMission
+    ? 'BOSS LESSON'
+    : acc === 100
+      ? 'RANK S'
+      : acc >= 80
+        ? 'RANK A'
+        : 'RANK B';
   if (vicRank) {
-    vicRank.textContent = gameState.isBossMission
-      ? 'BOSS LESSON'
-      : acc === 100
-        ? 'RANK S'
-        : acc >= 80
-          ? 'RANK A'
-          : 'RANK B';
+    vicRank.textContent = computedRank;
+  }
+  const activeMission = gameCurrentMission();
+  if (activeMission && typeof saveGameMissionRank === 'function') {
+    saveGameMissionRank(activeMission.id, computedRank);
   }
   const vicCard = element('game-victory')?.querySelector('.game-victory-card');
   if (vicCard) vicCard.classList.toggle('is-boss', gameState.isBossMission);
@@ -1528,6 +1546,9 @@ element('game-goal-toggle').onclick = event => {
   gameState.goal = btn.dataset.gameGoal === 'max' ? 'max' : 'min';
   for (const b of element('game-goal-toggle').querySelectorAll('button[data-game-goal]')) {
     b.setAttribute('aria-pressed', String(b.dataset.gameGoal === gameState.goal));
+  }
+  if (typeof updateMathLivePreview === 'function') {
+    updateMathLivePreview('game-fx', 'game-math-preview');
   }
   renderGameSetupPreview();
 };
