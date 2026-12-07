@@ -2,7 +2,7 @@
   "name": "web-dev-team",
   "displayName": "Web Development Team",
   "version": "1.0.0",
-  "description": "Specialized 17-agent web development team for building, reviewing, refining, and approving production-ready web applications with live browser verification and a 95/100 release gate.",
+  "description": "Specialized 18-agent web development & game design team for building, reviewing, refining, and approving production-ready web applications with live browser verification and a 95/100 release gate.",
   "suggestedPrompts": [
     "Run the full web-dev-team audit on the current web app and produce a prioritized critique report",
     "Plan and implement a new feature using the orchestrator, architect, UI/UX, and parallel review pipeline",

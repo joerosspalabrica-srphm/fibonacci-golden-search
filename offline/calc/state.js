@@ -5,6 +5,22 @@ function isInstantMode() {
   return Boolean(modeEl && modeEl.value === 'instant');
 }
 
+const BLANK_FIB_DRAFT = {
+  expression: '',
+  a: '',
+  b: '',
+  tolerance: '',
+  perturbation: '',
+};
+
+const BLANK_GSS_DRAFT = {
+  expression: '',
+  a: '',
+  b: '',
+  tolerance: '',
+  goal: 'min',
+};
+
 const GSS_DEFAULT_DRAFT = {
   expression: '3x^2 - 6x + 5',
   a: '0.5',
@@ -17,14 +33,14 @@ let activeMethod = 'fib'; // 'fib' | 'gss'
 let gssGoal = 'min';      // 'min' | 'max'
 const methodState = {
   fib: {
-    draft: { ...PRESETS[0].draft },
+    draft: { ...BLANK_FIB_DRAFT },
     run: null,
     step: 0,
     elapsed: 0,
     follow: true,
   },
   gss: {
-    draft: { ...GSS_DEFAULT_DRAFT },
+    draft: { ...BLANK_GSS_DRAFT },
     run: null,
     step: 0,
     elapsed: 0,
@@ -155,6 +171,7 @@ let minimapDom = null;
 const minimapLast = { a: '', b: '', vL: '', vW: '', bL: '', bW: '', zoom: '', isZoomed: null };
 
 function updateMinimap(view, keepA, keepB) {
+  if (!run) return;
   const full = run.result.input;
   const fullW = full.b - full.a;
   if (!minimapDom) {

@@ -20,10 +20,12 @@
     </div>
     <div class="run-summary" id="summary" role="status"><span id="summary-label">Current bracket</span> <strong id="final-bracket"></strong></div>
     <div class="run-summary" id="learn-pill" role="status" hidden></div>
+    <div class="run-summary" id="game-pill" role="status" hidden></div>
     <nav class="header-actions" aria-label="Main navigation">
       <div class="view-switch" role="group" aria-label="Workspace view">
         <button class="nav-button" id="lab-nav" type="button" aria-current="page">Calculator</button>
         <button class="nav-button" id="learn-nav" type="button">Learn</button>
+        <button class="nav-button game-nav-btn" id="game-nav" type="button">Game</button>
       </div>
       <button class="icon-button" id="theme" type="button" aria-label="Switch color theme" title="Switch color theme">◐</button>
     </nav>
@@ -34,11 +36,12 @@
         <button class="nav-button" type="button" data-panel="plot" aria-pressed="true" aria-controls="plot-panel">Plot</button>
         <button class="nav-button" type="button" data-panel="setup" aria-pressed="false" aria-controls="setup-panel">Setup</button>
         <button class="nav-button" type="button" data-panel="inspector" aria-pressed="false" aria-controls="inspector-panel">Steps</button>
-        <button class="nav-button" type="button" data-panel="history" aria-pressed="false" aria-controls="history-panel">History</button>
+        <button class="nav-button" type="button" data-panel="history" aria-pressed="false" aria-controls="history-panel">Iteration</button>
       </nav>
       <aside class="panel setup" id="setup-panel" aria-labelledby="setup-heading">
-        <div class="panel-head"><div><h2 id="setup-heading">Set-up</h2></div></div>
+        <div class="panel-head"><div><h2 id="setup-heading">Set-up</h2></div><button class="button secondary panel-clear-btn" id="calc-clear-btn" type="button" title="Clear all inputs">Clear</button></div>
         <form class="setup-form" id="setup" novalidate>
+          <div class="calc-presets" id="calc-presets" role="group" aria-label="Quick presets"></div>
           <div class="goal-field" id="goal-field" hidden>
             <span class="field-label objective-label">Optimization goal</span>
             <div class="goal-toggle" id="goal-toggle" role="group" aria-label="Optimization goal">
@@ -47,12 +50,12 @@
             </div>
           </div>
           <label class="field-label objective-label" for="objective">Objective function <em class="math">f(x)</em></label>
-          <input class="expression-input" id="objective" name="expression" type="text" maxlength="220" spellcheck="false" autocomplete="off">
+          <input class="expression-input" id="objective" name="expression" type="text" maxlength="220" spellcheck="false" autocomplete="off" placeholder="e.g. x^4 - 14x^3 + 60x^2 - 70x">
           <div class="field-grid" id="field-grid">
-            <div><label class="field-label" for="a">Lower bound <em class="math">a<sub>0</sub></em></label><input class="number-input" name="a" id="a" type="text" inputmode="decimal"></div>
-            <div><label class="field-label" for="b">Upper bound <em class="math">b<sub>0</sub></em></label><input class="number-input" name="b" id="b" type="text" inputmode="decimal"></div>
-            <div><label class="field-label" for="tolerance">Tolerance <em class="math">ε</em></label><input class="number-input" name="tolerance" id="tolerance" type="text" inputmode="decimal"></div>
-            <div id="perturbation-field"><label class="field-label" for="perturbation"><span class="sr-only">Final split parameter </span><em class="math">ε<sub>1</sub></em></label><input class="number-input" name="perturbation" id="perturbation" type="text" inputmode="decimal"></div>
+            <div><label class="field-label" for="a">Lower bound <em class="math">a<sub>0</sub></em></label><input class="number-input" name="a" id="a" type="text" inputmode="decimal" placeholder="0"></div>
+            <div><label class="field-label" for="b">Upper bound <em class="math">b<sub>0</sub></em></label><input class="number-input" name="b" id="b" type="text" inputmode="decimal" placeholder="2"></div>
+            <div><label class="field-label" for="tolerance">Tolerance <em class="math">ε</em></label><input class="number-input" name="tolerance" id="tolerance" type="text" inputmode="decimal" placeholder="0.3"></div>
+            <div id="perturbation-field"><label class="field-label" for="perturbation"><span class="sr-only">Final split parameter </span><em class="math">ε<sub>1</sub></em></label><input class="number-input" name="perturbation" id="perturbation" type="text" inputmode="decimal" placeholder="0.1"></div>
           </div>
           <button class="button primary calculate" type="submit">Calculate</button>
           <p class="form-error" id="error" role="alert" hidden></p><p class="field-help pending" id="pending" role="status" hidden>Calculate to apply your changes.</p>
@@ -94,7 +97,7 @@
         <div class="timeline"><label for="timeline">Timeline</label><input id="timeline" type="range" min="0" max="1" step="0.005" value="0"><output id="progress" for="timeline"></output></div>
       </section>
       <section class="panel history" id="history-panel" aria-labelledby="history-heading">
-        <div class="history-toolbar"><h2 id="history-heading">Iteration history</h2><div class="export-actions"><button class="button secondary export" id="export" type="button">CSV</button><button class="button primary export" id="export-excel" type="button">Export Excel</button></div></div>
+        <div class="history-toolbar"><h2 id="history-heading">Iteration</h2><div class="export-actions"><button class="button secondary export" id="export" type="button">CSV</button><button class="button primary export" id="export-excel" type="button">Export Excel</button></div></div>
         <div class="table-scroll" id="table-scroll" role="region" tabindex="0" aria-label="Scrollable iteration history"><table id="history-table"><thead id="history-head"><tr><th scope="col">k</th><th scope="col">a<sub>k</sub></th><th scope="col">b<sub>k</sub></th><th scope="col">p<sub>k</sub></th><th scope="col">α<sub>k</sub></th><th scope="col">β<sub>k</sub></th><th scope="col">f(α<sub>k</sub>)</th><th scope="col">f(β<sub>k</sub>)</th><th scope="col">Width</th><th scope="col">Retained interval</th><th scope="col" id="status-col">≤ ε</th></tr></thead><tbody id="rows"></tbody></table><p class="empty-table" id="empty" hidden>The starting interval already meets the tolerance.</p></div>
         <div class="gss-approx-bar" id="gss-approx-bar" hidden>
           <span>Final bracket <strong id="gss-bar-bracket"></strong></span>
@@ -137,7 +140,219 @@
         <div class="learn-side-body" id="learn-side-body"></div>
       </aside>
     </div>
+
+    <div class="game-shell" id="game" hidden>
+      <!-- Screen 1: Separate Mission Setup Page -->
+      <section class="game-setup-grid" id="game-setup" aria-label="Game mission setup">
+        <div class="panel game-setup-card">
+          <div class="panel-head"><div><h2 id="game-setup-heading">Mission Setup</h2></div><div class="game-setup-head-right"><span class="step-pill" id="game-plan-badge">Awaiting input</span><button class="button secondary panel-clear-btn" id="game-clear-btn" type="button" title="Clear mission inputs">Clear</button></div></div>
+          <div class="game-setup-body">
+            <div class="game-mission-grid" id="game-mission-grid" role="group" aria-label="Game missions"></div>
+
+            <div class="game-goal-row" id="game-goal-row" hidden>
+              <span class="field-label" style="margin:0;">Goal</span>
+              <div class="goal-switch" id="game-goal-toggle" role="group" aria-label="Game optimization goal">
+                <button class="goal-btn" type="button" data-game-goal="min" aria-pressed="true">Minimize</button>
+                <button class="goal-btn" type="button" data-game-goal="max" aria-pressed="false">Maximize</button>
+              </div>
+            </div>
+
+            <div class="game-form-grid" id="game-form-grid">
+              <div class="game-field game-form-full">
+                <label for="game-fx">Objective function <em class="math">f(x)</em> (custom or Excel formula)</label>
+                <input id="game-fx" type="text" maxlength="220" autocomplete="off" spellcheck="false" placeholder="e.g. x^4 - 14x^3 + 60x^2 - 70x or =LN(A2^2+1)-COS(A2)" />
+              </div>
+              <div class="game-field">
+                <label for="game-a">Lower <em class="math">a<sub>0</sub></em></label>
+                <input id="game-a" type="text" inputmode="decimal" placeholder="0" />
+              </div>
+              <div class="game-field">
+                <label for="game-b">Upper <em class="math">b<sub>0</sub></em></label>
+                <input id="game-b" type="text" inputmode="decimal" placeholder="2" />
+              </div>
+              <div class="game-field">
+                <label for="game-tol">Tolerance <em class="math">ε</em></label>
+                <input id="game-tol" type="text" inputmode="decimal" placeholder="0.3" />
+              </div>
+              <div class="game-field" id="game-eps1-wrap">
+                <label for="game-eps1"><span class="sr-only">Final split parameter </span><em class="math">ε<sub>1</sub></em></label>
+                <input id="game-eps1" type="text" inputmode="decimal" placeholder="0.1" />
+              </div>
+            </div>
+
+            <div class="game-error-box" id="game-error" role="alert" hidden></div>
+
+            <div class="game-preview-box game-grid-bg">
+              <div class="game-preview-head">
+                <span>Live Terrain Preview</span>
+                <strong id="game-preview-meta"></strong>
+              </div>
+              <svg class="game-preview-svg" id="game-preview-svg" viewBox="0 0 560 120" role="img" aria-label="Mission curve preview"></svg>
+            </div>
+
+            <div class="game-setup-footer">
+              <label class="game-mode-check">
+                <input id="game-interactive-chk" type="checkbox" checked />
+                Interactive Slice Mode (You pick which side to discard!)
+              </label>
+              <button class="button primary game-launch-btn" id="game-start-btn" type="button">Start Mission →</button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="panel game-host-card" aria-label="Mission host briefing">
+          <div class="panel-head"><div><h2 id="game-host-title">Host · Prof. Gemino</h2></div><div class="game-host-audio"><button class="button secondary" id="game-setup-bgm-btn" type="button" aria-pressed="true" title="Toggle music" aria-label="Toggle music">♪</button><button class="button secondary" id="game-setup-sfx-btn" type="button" aria-pressed="true" title="Toggle sound effects" aria-label="Toggle sound effects">🔊</button></div></div>
+          <div class="game-host-body game-grid-bg">
+            <div class="game-host-stage">
+              <div class="game-host-portrait" id="game-setup-portrait"></div>
+            </div>
+            <div class="game-host-stats" id="game-host-stats"></div>
+            <div class="game-speech-bubble game-speech-pointed">
+              <span class="game-speaker-tag" id="game-setup-speaker">PROF. GEMINO</span>
+              <p class="game-speech-text" id="game-setup-speech"></p>
+            </div>
+          </div>
+        </aside>
+      </section>
+
+      <!-- Screen 2: Full-Stage Animated Game Arena -->
+      <section class="game-arena" id="game-arena" hidden aria-label="Interactive optimization game arena">
+        <div class="panel game-hud">
+          <div class="game-hud-group">
+            <button class="button secondary" id="game-back-setup" type="button">← Setup</button>
+            <span class="game-hud-pill is-accent" id="game-hud-step">STEP 1 / 4</span>
+            <span class="game-hud-pill" id="game-hud-bracket">Bracket [0, 2]</span>
+            <span class="game-hud-pill" id="game-hud-zoom">Zoom 1.0×</span>
+          </div>
+          <div class="game-hud-group">
+            <span class="game-hud-pill is-streak" id="game-hud-streak">↻ EVALS SAVED: 0 · STREAK ×0</span>
+            <button class="button secondary" id="game-table-btn" type="button" aria-pressed="false" aria-expanded="false" aria-controls="game-table-drawer">Iteration</button>
+            <button class="button secondary" id="game-intro-btn" type="button" title="Replay formula derivation intro">Intro</button>
+            <button class="button secondary" id="game-bgm-btn" type="button" aria-pressed="true" title="Toggle procedural background music">♪ Music</button>
+            <button class="button secondary" id="game-sfx-btn" type="button" aria-pressed="true" title="Toggle sound effects">🔊 SFX</button>
+            <button class="button secondary" id="game-auto-btn" type="button" aria-pressed="false">▶ Auto-Play</button>
+            <button class="button secondary" id="game-restart-btn" type="button" title="Restart mission" aria-label="Restart mission">↻</button>
+          </div>
+        </div>
+
+        <div class="panel game-stage-panel game-grid-bg">
+          <div class="game-stage-top">
+            <span class="game-hud-pill" id="game-beat-pill">PLACE TRIAL POINTS</span>
+            <div class="game-stage-eq" id="game-arena-eq"></div>
+            <span class="game-hud-pill" id="game-ratio-pill"></span>
+          </div>
+
+          <svg class="game-arena-svg" id="game-arena-svg" viewBox="0 0 880 340" role="img" aria-label="Animated optimization game plot"></svg>
+
+          <!-- Slide-over Math Table & Export Drawer -->
+          <aside class="game-table-drawer" id="game-table-drawer" hidden aria-label="Iteration history drawer">
+            <div class="game-drawer-head">
+              <h3>Iteration</h3>
+              <button class="button secondary" id="game-drawer-close" type="button">✕ Close</button>
+            </div>
+            <div class="game-drawer-scroll" tabindex="0" role="region" aria-label="Iteration log table">
+              <table>
+                <thead id="game-drawer-head"></thead>
+                <tbody id="game-drawer-rows"></tbody>
+              </table>
+            </div>
+            <div class="game-drawer-footer">
+              <button class="button secondary" id="game-export-csv" type="button">CSV</button>
+              <button class="button primary" id="game-export-xlsx" type="button">Export Excel</button>
+            </div>
+          </aside>
+
+          <!-- Victory / Mission Clear Modal -->
+          <div class="game-victory-overlay" id="game-victory" hidden role="dialog" aria-modal="true" aria-labelledby="game-vic-title">
+            <div class="game-victory-card">
+              <div class="game-victory-top">
+                <span class="game-victory-badge" id="game-vic-badge">★ MISSION CLEAR · CONVERGED</span>
+                <div class="game-vic-top-right">
+                  <span class="game-hud-pill" id="game-vic-acc">ACCURACY 100%</span>
+                  <button class="button secondary game-vic-close" id="game-vic-close" type="button" aria-label="Close summary to inspect plot" title="Close summary to inspect plot">✕</button>
+                </div>
+              </div>
+              <div class="game-vic-head-row">
+                <div class="game-vic-portrait game-grid-bg" id="game-vic-portrait"></div>
+                <div class="game-vic-head-text">
+                  <span class="game-vic-rank" id="game-vic-rank">RANK S</span>
+                  <h3 id="game-vic-title">Optimum Trapped Inside Tolerance!</h3>
+                </div>
+              </div>
+              <div class="game-victory-stats" id="game-vic-stats"></div>
+              <div class="game-victory-actions">
+                <button class="button primary" id="game-vic-replay" type="button">↻ Replay</button>
+                <button class="button secondary" id="game-vic-xlsx" type="button">Export Excel</button>
+                <button class="button secondary" id="game-vic-setup" type="button">← Missions</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom RPG / Visual-Novel Dialogue Bar -->
+        <div class="game-dialogue-bar" id="game-dialogue-bar">
+          <div class="game-portrait-frame game-grid-bg">
+            <div id="game-arena-portrait"></div>
+          </div>
+          <div class="game-dialogue-mid">
+            <div class="game-dialogue-meta">
+              <span class="game-speaker-tag" id="game-arena-speaker" style="margin:0;">PROF. GEMINO</span>
+              <span class="game-mood-tag" id="game-arena-mood">READY</span>
+            </div>
+            <p class="game-dialogue-text" id="game-arena-dialogue"></p>
+            <div class="sr-only" id="game-arena-sr" aria-live="polite" aria-atomic="true"></div>
+          </div>
+          <div class="game-dialogue-actions">
+            <button class="game-slice-btn" id="game-slice-left" type="button">✂ Discard Left [a, α]</button>
+            <button class="game-slice-btn" id="game-slice-right" type="button">✂ Discard Right [β, b]</button>
+            <button class="button primary game-next-btn" id="game-next-btn" type="button" hidden>Next Iteration →</button>
+            <div class="game-action-status" id="game-action-status" hidden>Placing trial points…</div>
+          </div>
+        </div>
+      </section>
+    </div>
   </main>
+</div>
+
+<!-- Full-Screen Mode & Method Transition Overlay -->
+<div class="game-transition" id="game-transition" hidden aria-hidden="true" data-kind="game">
+  <div class="gt-shutter gt-top"></div>
+  <div class="gt-shutter gt-bottom"></div>
+  <div class="gt-backdrop" id="gt-backdrop"></div>
+  <div class="gt-badge">
+    <div class="gt-crest" id="gt-crest">ƒ</div>
+    <div>
+      <div class="gt-title" id="gt-title">ENTERING GAME MODE</div>
+      <div class="gt-sub" id="gt-sub">Prof. Gemino · Fibonacci Search Quest</div>
+    </div>
+  </div>
+</div>
+
+<!-- Full-Screen Pre-Play Formula Derivation Cutscene (Skippable) -->
+<div class="game-cutscene" id="game-cutscene" hidden role="dialog" aria-modal="true" aria-labelledby="cutscene-title">
+  <div class="cutscene-card game-grid-bg">
+    <div class="cutscene-top">
+      <div class="cutscene-head-left">
+        <span class="game-speaker-tag" id="cutscene-kicker" style="margin:0;">FIBONACCI DERIVATION</span>
+        <h2 id="cutscene-title">Solving the Fibonacci Sequence</h2>
+      </div>
+      <div class="cutscene-head-right">
+        <label class="cutscene-skip-chk"><input id="cutscene-skip-next" type="checkbox" /> Skip next time</label>
+        <button class="button secondary" id="cutscene-skip-btn" type="button">Skip ⏭</button>
+      </div>
+    </div>
+    <div class="cutscene-stage">
+      <div class="cutscene-host">
+        <div class="cutscene-portrait" id="cutscene-portrait"></div>
+        <div class="cutscene-speech" id="cutscene-speech"></div>
+      </div>
+      <div class="cutscene-visual" id="cutscene-visual"></div>
+    </div>
+    <div class="cutscene-footer">
+      <span class="cutscene-hint">Press <kbd>Space</kbd> or <kbd>Esc</kbd> to skip anytime</span>
+      <button class="button primary game-launch-btn" id="cutscene-enter-btn" type="button">Enter Arena →</button>
+    </div>
+  </div>
 </div>
   <script>/* APP_SCRIPT */</script>
 </body>

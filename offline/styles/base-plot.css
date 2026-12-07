@@ -30,6 +30,39 @@ code {
   font-variant-numeric: tabular-nums;
 }
 .playback-buttons .control b { font-size: 1.15em; }
+.panel-clear-btn {
+  margin-left: auto;
+  min-height: 26px !important;
+  padding: 0 9px !important;
+  font-size: .73rem !important;
+}
+.calc-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+.calc-preset-chip {
+  min-height: 27px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--soft);
+  color: var(--muted);
+  font: 650 .73rem/1 var(--mono);
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+.calc-preset-chip:hover {
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+}
+.calc-preset-chip[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
 .objective-label { margin-top: 0; }
 .brand-logo {
   border-radius: 3px;

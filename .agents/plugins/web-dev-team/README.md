@@ -16,6 +16,7 @@ A reusable 17-agent Antigravity plugin for building and shipping production-read
 5. **`backend-developer`** (`agents/backend-developer.md`) — APIs, data validation, persistence, auth/session boundaries, build tooling, and server logic.
 6. **`motion-designer`** (`agents/motion-designer.md`) — Purposeful choreography, easing, transitions, canvas/SVG motion, and `prefers-reduced-motion` fidelity.
 7. **`surgical-corrector`** (`agents/surgical-corrector.md`) — Minimal-blast-radius remediation of validated review findings while preserving working functionality.
+8. **`game-designer`** (`agents/game-designer.md`) — Interactive game loops, character art/expressions, narrative dialogue, slice/transition juice, and offline procedural Web Audio (BGM/SFX).
 
 ### Independent Review & Verification (Read-Only)
 8. **`brutal-critic`** (`agents/brutal-critic.md`) — Uncompromising end-to-end product, visual craft, and UX critique on the live rendered site.

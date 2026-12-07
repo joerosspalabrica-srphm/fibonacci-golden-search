@@ -69,6 +69,32 @@ function revealActiveRow() {
 }
 
 function syncStepUi() {
+  if (!run) {
+    const timeline = element('timeline');
+    if (timeline) {
+      timeline.max = 1;
+      timeline.value = 0;
+      timeline.disabled = true;
+      timeline.setAttribute('aria-valuetext', 'Awaiting input');
+      timeline.style.background = 'linear-gradient(to right, var(--accent) 0%, var(--track) 0)';
+    }
+    if (element('progress')) element('progress').textContent = '0 / 0';
+    if (element('plot-step')) element('plot-step').textContent = 'Awaiting input';
+    if (element('inspector')) {
+      element('inspector').innerHTML = `<div class="decision-card"><span class="decision-badge">Set-up</span><p class="decision-text">Enter <em>f(x)</em>, bounds <em>[a₀, b₀]</em>, and tolerance <em>ε</em> — or click a Quick Preset — then press <strong>Calculate</strong>.</p></div>`;
+    }
+    if (element('rows')) element('rows').innerHTML = '';
+    const approxBar = element('gss-approx-bar');
+    if (approxBar) approxBar.hidden = true;
+    const emptyEl = element('empty');
+    if (emptyEl) {
+      emptyEl.textContent = 'Enter inputs and click Calculate to reveal iterations one at a time.';
+      emptyEl.hidden = false;
+    }
+    updateControls();
+    if (typeof syncExportButtons === 'function') syncExportButtons();
+    return;
+  }
   const { result } = run;
   const isGss = result.method === 'gss';
   const count = result.steps.length;
@@ -93,15 +119,37 @@ function syncStepUi() {
   cacheInspectorDom();
   enteredRow = 0;
 
+  const approxBar = element('gss-approx-bar');
+  if (approxBar) {
+    approxBar.hidden = !isGss || step < count;
+  }
+
+  let visibleRows = 0;
   for (const row of element('rows').children) {
     const rowStep = Number(row.dataset.step);
     const isStopRow = row.dataset.stopRow === '1';
+    const isFuture = isStopRow ? step < count : rowStep > step;
     const active = isStopRow ? step === count : rowStep === step;
+    row.hidden = isFuture;
+    if (!isFuture) visibleRows++;
     row.classList.toggle('active-row', active);
-    row.classList.toggle('future', isStopRow ? step < count : rowStep > step);
+    row.classList.toggle('future', isFuture);
     row.classList.remove('row-enter');
     if (active) row.setAttribute('aria-current', 'step');
     else row.removeAttribute('aria-current');
+  }
+
+  const emptyEl = element('empty');
+  if (emptyEl) {
+    if (count === 0) {
+      emptyEl.textContent = 'The starting interval already meets the tolerance.';
+      emptyEl.hidden = visibleRows > 0;
+    } else if (visibleRows === 0) {
+      emptyEl.textContent = 'Press Play or Next to reveal iterations one at a time.';
+      emptyEl.hidden = false;
+    } else {
+      emptyEl.hidden = true;
+    }
   }
   revealActiveRow();
   updateControls();

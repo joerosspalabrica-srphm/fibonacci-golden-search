@@ -437,7 +437,60 @@ function updateSummaryHeader(stepIndex, el, tl) {
 }
 
 function paintAt(stepIndex, el) {
-  if (!run) return;
+  if (!run) {
+    ui = null;
+    const chart = element('chart');
+    const frame = element('chart-frame');
+    if (chart && frame && frame.clientWidth && frame.clientHeight) {
+      const w = Math.max(235, frame.clientWidth);
+      const h = Math.max(140, frame.clientHeight);
+      const left = w < 380 ? 36 : 56;
+      const right = w - 24;
+      const top = 24;
+      const bottom = h - 28;
+      const plotW = Math.max(1, right - left);
+      const plotH = Math.max(1, bottom - top);
+      const cx = left + plotW / 2;
+      const cy = top + plotH / 2;
+      const isGssBlank = activeMethod === 'gss';
+      const titleText = isGssBlank ? 'Golden Section Search — Ready for Input' : 'Fibonacci Search — Ready for Input';
+      const subText = 'Enter f(x), [a₀, b₀], and ε in Set-up — or click a Quick Preset — then press Calculate.';
+      chart.setAttribute('viewBox', `0 0 ${w} ${h}`);
+      chart.innerHTML = `<defs>
+          <pattern id="plot-grid-empty" width="16" height="16" patternUnits="userSpaceOnUse"><path class="plot-microgrid" d="M16 0H0V16"/></pattern>
+        </defs>
+        <rect class="plot-bg" x="${left}" y="${top}" width="${plotW}" height="${plotH}"/>
+        <rect x="${left}" y="${top}" width="${plotW}" height="${plotH}" fill="url(#plot-grid-empty)"/>
+        <rect class="active-outline" x="${left}" y="${top}" width="${plotW}" height="${plotH}" stroke-dasharray="6 5" opacity="0.55"/>
+        <text x="${cx}" y="${cy - 8}" text-anchor="middle" fill="var(--text)" font-size="14" font-weight="700">${titleText}</text>
+        <text x="${cx}" y="${cy + 14}" text-anchor="middle" fill="var(--muted)" font-size="11.5">${subText}</text>`;
+    }
+    const eqEl = element('equation');
+    if (eqEl) eqEl.innerHTML = '<i>f</i>(<i>x</i>) = &hellip;';
+    const fbEl = element('final-bracket');
+    if (fbEl) fbEl.textContent = '—';
+    const seqEl = element('sequence');
+    if (seqEl) seqEl.innerHTML = '';
+    const cntEl = element('count');
+    if (cntEl) cntEl.textContent = 'N = —';
+    const bndEl = element('bound');
+    if (bndEl) bndEl.textContent = '—';
+    const gpEl = element('gss-p-val');
+    if (gpEl) gpEl.textContent = '0.381966';
+    const g1El = element('gss-1mp-val');
+    if (g1El) g1El.textContent = '0.618034';
+    const gcEl = element('gss-count');
+    if (gcEl) gcEl.textContent = 'Iter —';
+    if (element('minimap-a')) element('minimap-a').textContent = 'a₀';
+    if (element('minimap-b')) element('minimap-b').textContent = 'b₀';
+    if (element('minimap-zoom')) {
+      element('minimap-zoom').textContent = '1.0×';
+      element('minimap-zoom').classList.remove('is-zoomed');
+    }
+    setTeacherCue('blank', 'AWAITING INPUT', false);
+    setPlotNarration('Enter your objective function and interval bounds on the left — or pick a quick preset to begin.');
+    return;
+  }
   if (!ui) buildChart();
   if (!ui) return;
 

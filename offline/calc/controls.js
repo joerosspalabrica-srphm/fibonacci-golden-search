@@ -122,6 +122,7 @@ function tick(now) {
 }
 
 function startPlayback(singleStep = false) {
+  if (!run) return;
   const count = run.result.steps.length;
   if (!count) return;
   const tl = getTimeline();
@@ -190,6 +191,7 @@ function togglePlay() {
 }
 
 function seek(index) {
+  if (!run) return;
   stopPlayback();
   cancelCameraTransition();
   const count = run.result.steps.length;
@@ -283,6 +285,52 @@ function fillFormFromDraft(draft) {
   }
 }
 
+const CALC_PRESETS = {
+  fib: [
+    { label: 'Lecture', draft: { expression: 'x^4 - 14x^3 + 60x^2 - 70x', a: '0', b: '2', tolerance: '0.3', perturbation: '0.05' } },
+    { label: 'Excel', draft: { expression: 'x^2 - 4x + 5', a: '0', b: '5', tolerance: '0.25', perturbation: '0.01' } },
+    { label: 'Trig', draft: { expression: 'x^2 + 4cos(x)', a: '1', b: '3', tolerance: '0.1', perturbation: '0.01' } },
+  ],
+  gss: [
+    { label: 'Example 9', draft: { expression: '3x^2 - 6x + 5', a: '0.5', b: '2', tolerance: '0.1', goal: 'min' } },
+    { label: 'Excel Formula', draft: { expression: 'x^4 - 14x^3 + 60x^2 - 70x', a: '0', b: '2', tolerance: '0.1', goal: 'min' } },
+    { label: 'Maximize', draft: { expression: '-x^2 + 6x - 4', a: '0', b: '6', tolerance: '0.15', goal: 'max' } },
+  ],
+};
+
+function renderCalcPresets() {
+  const box = element('calc-presets');
+  if (!box) return;
+  const list = CALC_PRESETS[activeMethod] || [];
+  box.innerHTML = `<span class="field-hint" style="margin-right:2px">Quick load:</span>` +
+    list.map((p, idx) => `<button type="button" class="calc-preset-chip" data-calc-preset="${idx}">${p.label}</button>`).join('');
+}
+
+function clearCalculatorSetup() {
+  stopPlayback();
+  cancelCameraTransition();
+  yCache.clear();
+  lastCueKey = '';
+  const blank = activeMethod === 'gss' ? { ...BLANK_GSS_DRAFT } : { ...BLANK_FIB_DRAFT };
+  fillFormFromDraft(blank);
+  run = null;
+  step = 0;
+  elapsed = 0;
+  follow = true;
+  methodState[activeMethod] = {
+    draft: { ...blank },
+    run: null,
+    step: 0,
+    elapsed: 0,
+    follow: true,
+  };
+  element('error').hidden = true;
+  element('pending').hidden = true;
+  setFormStatus('clean');
+  syncStepUi();
+  paintAt(0, 0);
+}
+
 function syncMethodChrome() {
   const isGss = activeMethod === 'gss';
   document.documentElement.dataset.method = activeMethod;
@@ -297,6 +345,7 @@ function syncMethodChrome() {
   element('perturbation-field').hidden = isGss;
   element('fib-sequence-box').hidden = isGss;
   element('gss-summary-box').hidden = !isGss;
+  renderCalcPresets();
 }
 
 function renderMethodSummary() {
@@ -361,49 +410,84 @@ function calculate(restoreState = null) {
   return true;
 }
 
-function switchMethod(nextMethod) {
+function switchMethod(nextMethod, withTransition = true) {
   if (nextMethod !== 'fib' && nextMethod !== 'gss') return;
   if (nextMethod === activeMethod) return;
-  stopPlayback();
-  cancelCameraTransition();
-  if (typeof stopLearnAnimation === 'function') stopLearnAnimation();
-  if (typeof stopGssLearnAnimation === 'function') stopGssLearnAnimation();
 
-  methodState[activeMethod] = {
-    draft: currentFormDraft(),
-    run: methodState[activeMethod].run || run,
-    step,
-    elapsed,
-    follow,
+  const doSwitch = () => {
+    stopPlayback();
+    cancelCameraTransition();
+    if (typeof stopLearnAnimation === 'function') stopLearnAnimation();
+    if (typeof stopGssLearnAnimation === 'function') stopGssLearnAnimation();
+
+    methodState[activeMethod] = {
+      draft: currentFormDraft(),
+      run: methodState[activeMethod].run || run,
+      step,
+      elapsed,
+      follow,
+    };
+
+    activeMethod = nextMethod;
+    syncMethodChrome();
+    const saved = methodState[activeMethod];
+    fillFormFromDraft(saved.draft);
+    run = saved.run;
+    const hasDraftInput = Boolean(String(saved.draft.expression || '').trim() || String(saved.draft.a || '').trim() || String(saved.draft.b || '').trim());
+
+    if (!hasDraftInput && !run) {
+      step = 0;
+      elapsed = 0;
+      follow = true;
+      element('error').hidden = true;
+      element('pending').hidden = true;
+      setFormStatus('clean');
+      syncStepUi();
+      paintAt(0, 0);
+    } else if (hasDraftInput) {
+      const ok = calculate({ step: saved.step, elapsed: saved.elapsed, follow: saved.follow });
+      if (!ok) {
+        if (run) {
+          const count = run.result.steps.length;
+          step = Math.max(0, Math.min(saved.step || 0, count));
+          elapsed = step > 0 ? Math.min(saved.elapsed || 0, getTimeline(step).total) : 0;
+          follow = saved.follow !== undefined ? Boolean(saved.follow) : true;
+          renderMethodSummary();
+          renderHistory();
+          buildChart();
+          syncStepUi();
+          paintAt(step, elapsed);
+        } else {
+          syncStepUi();
+          paintAt(0, 0);
+        }
+        setFormStatus('error', element('error').textContent);
+      }
+    } else {
+      const count = run.result.steps.length;
+      step = Math.max(0, Math.min(saved.step || 0, count));
+      elapsed = step > 0 ? Math.min(saved.elapsed || 0, getTimeline(step).total) : 0;
+      follow = saved.follow !== undefined ? Boolean(saved.follow) : true;
+      renderMethodSummary();
+      renderHistory();
+      buildChart();
+      syncStepUi();
+      paintAt(step, elapsed);
+    }
+
+    if (!element('learn').hidden) {
+      if (activeMethod === 'gss' && typeof openGssLearnView === 'function') openGssLearnView();
+      else if (activeMethod === 'fib' && typeof openLearnView === 'function') openLearnView();
+    }
+    if (!element('game').hidden && typeof onGameMethodChanged === 'function') {
+      onGameMethodChanged();
+    }
   };
 
-  activeMethod = nextMethod;
-  syncMethodChrome();
-  const saved = methodState[activeMethod];
-  fillFormFromDraft(saved.draft);
-  run = saved.run;
-  const ok = calculate({ step: saved.step, elapsed: saved.elapsed, follow: saved.follow });
-  if (!ok) {
-    if (!run) {
-      const fallbackDraft = activeMethod === 'gss' ? GSS_DEFAULT_DRAFT : PRESETS[0].draft;
-      run = activeMethod === 'gss' ? runGssSearch(fallbackDraft) : runSearch(fallbackDraft);
-      methodState[activeMethod].run = run;
-    }
-    const count = run.result.steps.length;
-    step = Math.max(0, Math.min(saved.step || 0, count));
-    elapsed = step > 0 ? Math.min(saved.elapsed || 0, getTimeline(step).total) : 0;
-    follow = saved.follow !== undefined ? Boolean(saved.follow) : true;
-    renderMethodSummary();
-    renderHistory();
-    buildChart();
-    syncStepUi();
-    paintAt(step, elapsed);
-    setFormStatus('error', element('error').textContent);
-  }
-
-  if (!element('learn').hidden) {
-    if (activeMethod === 'gss' && typeof openGssLearnView === 'function') openGssLearnView();
-    else if (activeMethod === 'fib' && typeof openLearnView === 'function') openLearnView();
+  if (withTransition && typeof playModeTransition === 'function') {
+    playModeTransition(nextMethod === 'gss' ? 'method-gss' : 'method-fib', doSwitch);
+  } else {
+    doSwitch();
   }
 }
 
@@ -414,42 +498,68 @@ function setGssGoal(nextGoal) {
   for (const btn of element('goal-toggle').querySelectorAll('button[data-goal]')) {
     btn.setAttribute('aria-pressed', String(btn.dataset.goal === gssGoal));
   }
-  if (activeMethod === 'gss') calculate();
+  if (activeMethod === 'gss' && run) calculate();
 }
 
 function applyDraftAndOpenLab(draft, targetMethod) {
   if (targetMethod && targetMethod !== activeMethod) {
-    switchMethod(targetMethod);
+    switchMethod(targetMethod, false);
   }
   fillFormFromDraft(draft);
   showLearn(false);
   calculate();
 }
 
-function showLearn(learn) {
+function showView(viewName, withTransition = false) {
+  const currentActiveView = element('app-shell').dataset.view || 'lab';
+  if (viewName === currentActiveView && !element(viewName === 'lab' ? 'workspace' : viewName).hidden) return;
   stopPlayback();
   cancelCameraTransition();
-  if (!learn) {
+  if (viewName !== 'learn') {
     if (typeof stopLearnAnimation === 'function') stopLearnAnimation();
     if (typeof stopGssLearnAnimation === 'function') stopGssLearnAnimation();
   }
-  element('app-shell').dataset.view = learn ? 'learn' : 'lab';
-  element('workspace').hidden = learn;
-  element('summary').hidden = learn;
-  element('learn-pill').hidden = !learn;
-  element('learn').hidden = !learn;
-  window.scrollTo(0, 0);
-  for (const [id, active] of [['lab-nav', !learn], ['learn-nav', learn]]) {
-    if (active) element(id).setAttribute('aria-current', 'page');
-    else element(id).removeAttribute('aria-current');
+  if (viewName !== 'game' && typeof closeGameView === 'function') {
+    closeGameView();
   }
-  if (learn) {
-    if (activeMethod === 'gss' && typeof openGssLearnView === 'function') openGssLearnView();
-    else if (typeof openLearnView === 'function') openLearnView();
+
+  const applyView = () => {
+    element('app-shell').dataset.view = viewName;
+    element('workspace').hidden = viewName !== 'lab';
+    element('summary').hidden = viewName !== 'lab';
+    element('learn-pill').hidden = viewName !== 'learn';
+    element('learn').hidden = viewName !== 'learn';
+    element('game-pill').hidden = viewName !== 'game';
+    element('game').hidden = viewName !== 'game';
+    window.scrollTo(0, 0);
+    for (const [id, active] of [['lab-nav', viewName === 'lab'], ['learn-nav', viewName === 'learn'], ['game-nav', viewName === 'game']]) {
+      const btn = element(id);
+      if (!btn) continue;
+      if (active) btn.setAttribute('aria-current', 'page');
+      else btn.removeAttribute('aria-current');
+    }
+    if (viewName === 'learn') {
+      if (activeMethod === 'gss' && typeof openGssLearnView === 'function') openGssLearnView();
+      else if (typeof openLearnView === 'function') openLearnView();
+    } else if (viewName === 'game') {
+      if (typeof openGameView === 'function') openGameView(false);
+    } else {
+      if (run) buildChart();
+      paintAt(step, elapsed);
+    }
+  };
+
+  if (withTransition && typeof playModeTransition === 'function') {
+    playModeTransition(viewName, applyView);
+  } else if (viewName === 'game' && withTransition && typeof playGameTransition === 'function') {
+    playGameTransition(applyView);
   } else {
-    buildChart();
-    paintAt(step, elapsed);
+    applyView();
   }
+}
+
+function showLearn(learn) {
+  showView(learn ? 'learn' : 'lab');
 }
 
 element('method-switch').onclick = event => {
@@ -474,6 +584,7 @@ element('next').onclick = stepNext;
 element('reset').onclick = resetSearch;
 element('play').onclick = togglePlay;
 element('timeline').oninput = event => {
+  if (!run) return;
   stopPlayback();
   cancelCameraTransition();
   const count = run.result.steps.length;
@@ -502,6 +613,7 @@ element('rows').onclick = event => {
   if (target) seek(Number(target.dataset.step));
 };
 function jumpToBeat(beatId) {
+  if (!run) return;
   stopPlayback();
   cancelCameraTransition();
   const tl = getTimeline();
@@ -558,12 +670,13 @@ element('mode').onchange = () => {
 };
 
 element('zoom').onclick = () => {
+  if (!run) return;
   follow = !follow;
   updateControls();
   startCameraTransition();
 };
 element('zoom-reset').onclick = () => {
-  if (!follow) return;
+  if (!run || !follow) return;
   follow = false;
   updateControls();
   startCameraTransition();
@@ -616,8 +729,21 @@ function syncThemeButton() {
   btn.title = label;
 }
 
-element('lab-nav').onclick = () => showLearn(false);
-element('learn-nav').onclick = () => showLearn(true);
+element('lab-nav').onclick = () => showView('lab', true);
+element('learn-nav').onclick = () => showView('learn', true);
+if (element('game-nav')) element('game-nav').onclick = () => showView('game', true);
+if (element('calc-clear-btn')) element('calc-clear-btn').onclick = clearCalculatorSetup;
+if (element('calc-presets')) {
+  element('calc-presets').onclick = event => {
+    const btn = event.target.closest('button[data-calc-preset]');
+    if (!btn) return;
+    const list = CALC_PRESETS[activeMethod] || [];
+    const preset = list[Number(btn.dataset.calcPreset)];
+    if (!preset) return;
+    fillFormFromDraft(preset.draft);
+    calculate();
+  };
+}
 element('theme').onclick = () => {
   const root = document.documentElement;
   root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
@@ -628,7 +754,7 @@ syncMethodChrome();
 syncThemeButton();
 
 document.addEventListener('keydown', event => {
-  if (!element('learn').hidden) return;
+  if (!element('learn').hidden || !element('game').hidden) return;
   if (event.ctrlKey || event.metaKey || event.altKey) return;
   if (event.target?.closest?.('#table-scroll')) return;
   const tag = event.target?.tagName;
@@ -650,7 +776,8 @@ document.addEventListener('keydown', event => {
 });
 
 fillFormFromDraft(methodState.fib.draft);
-calculate();
+syncStepUi();
+paintAt(0, 0);
 let resizeRafId = 0;
 new ResizeObserver(() => {
   if (resizeRafId) return;
