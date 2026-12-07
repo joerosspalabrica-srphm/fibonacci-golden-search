@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <rect width="128" height="128" rx="14" fill="#145bc5"/>
+  <rect x="10" y="10" width="108" height="108" rx="8" fill="none" stroke="#93c5fd" stroke-width="2" stroke-dasharray="6 4" opacity="0.55"/>
+  <text x="64" y="88" text-anchor="middle" font-family="Cambria Math, Cambria, Georgia, serif" font-style="italic" font-weight="700" font-size="82" fill="#ffffff">ƒ</text>
+</svg>

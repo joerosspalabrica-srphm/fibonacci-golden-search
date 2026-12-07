@@ -1,0 +1,17 @@
+{
+  "name": "Fibonacci & Golden Section Search Lab",
+  "short_name": "OptLab CCS239",
+  "description": "Interactive offline calculator, animated visualizer, Game Mode, and Head-to-Head Race for Fibonacci Search & Golden Section Search (CCS 239).",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b1526",
+  "theme_color": "#145bc5",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

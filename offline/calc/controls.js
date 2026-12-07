@@ -25,6 +25,7 @@ function inferErrorFields(message) {
 function syncExportButtons() {
   const exportCsv = element('export');
   const exportExcel = element('export-excel');
+  const exportPrint = element('export-print');
   const hasRows = run
     ? (run.result.method === 'gss' ? run.result.tableRows.length > 0 : run.result.steps.length > 0)
     : false;
@@ -39,6 +40,11 @@ function syncExportButtons() {
     exportExcel.disabled = staleBlocked || !run;
     if (staleBlocked) exportExcel.title = staleTitle;
     else exportExcel.removeAttribute('title');
+  }
+  if (exportPrint) {
+    exportPrint.disabled = staleBlocked || !run;
+    if (staleBlocked) exportPrint.title = staleTitle;
+    else exportPrint.removeAttribute('title');
   }
 }
 
@@ -283,6 +289,9 @@ function fillFormFromDraft(draft) {
     const input = form.elements.namedItem(field);
     if (input) input.value = String(value);
   }
+  if (typeof updateMathLivePreview === 'function') {
+    updateMathLivePreview('objective', 'calc-math-preview');
+  }
 }
 
 const CALC_PRESETS = {
@@ -302,8 +311,14 @@ function renderCalcPresets() {
   const box = element('calc-presets');
   if (!box) return;
   const list = CALC_PRESETS[activeMethod] || [];
-  box.innerHTML = `<span class="field-hint" style="margin-right:2px">Quick load:</span>` +
-    list.map((p, idx) => `<button type="button" class="calc-preset-chip" data-calc-preset="${idx}">${p.label}</button>`).join('');
+  const saved = typeof getSavedCalcPresets === 'function' ? getSavedCalcPresets(activeMethod) : [];
+  const builtInHtml = list.map((p, idx) =>
+    `<button type="button" class="calc-preset-chip" data-calc-preset="${idx}">${p.label}</button>`
+  ).join('');
+  const savedHtml = saved.map((p, idx) =>
+    `<span class="calc-preset-chip is-saved"><button type="button" data-saved-preset="${idx}">${escapeHtml(p.label)}</button><button type="button" class="preset-del" data-del-preset="${idx}" aria-label="Delete saved preset ${escapeHtml(p.label)}" title="Delete preset">×</button></span>`
+  ).join('');
+  box.innerHTML = `<span class="field-hint" style="margin-right:2px">Quick load:</span>${builtInHtml}${savedHtml}`;
 }
 
 function clearCalculatorSetup() {
@@ -522,6 +537,9 @@ function showView(viewName, withTransition = false) {
   if (viewName !== 'game' && typeof closeGameView === 'function') {
     closeGameView();
   }
+  if (viewName !== 'race' && typeof closeRaceView === 'function') {
+    closeRaceView();
+  }
 
   const applyView = () => {
     element('app-shell').dataset.view = viewName;
@@ -531,8 +549,10 @@ function showView(viewName, withTransition = false) {
     element('learn').hidden = viewName !== 'learn';
     element('game-pill').hidden = viewName !== 'game';
     element('game').hidden = viewName !== 'game';
+    if (element('race-pill')) element('race-pill').hidden = viewName !== 'race';
+    if (element('race')) element('race').hidden = viewName !== 'race';
     window.scrollTo(0, 0);
-    for (const [id, active] of [['lab-nav', viewName === 'lab'], ['learn-nav', viewName === 'learn'], ['game-nav', viewName === 'game']]) {
+    for (const [id, active] of [['lab-nav', viewName === 'lab'], ['learn-nav', viewName === 'learn'], ['game-nav', viewName === 'game'], ['race-nav', viewName === 'race']]) {
       const btn = element(id);
       if (!btn) continue;
       if (active) btn.setAttribute('aria-current', 'page');
@@ -543,6 +563,8 @@ function showView(viewName, withTransition = false) {
       else if (typeof openLearnView === 'function') openLearnView();
     } else if (viewName === 'game') {
       if (typeof openGameView === 'function') openGameView(false);
+    } else if (viewName === 'race') {
+      if (typeof openRaceView === 'function') openRaceView();
     } else {
       if (run) buildChart();
       paintAt(step, elapsed);
@@ -732,9 +754,25 @@ function syncThemeButton() {
 element('lab-nav').onclick = () => showView('lab', true);
 element('learn-nav').onclick = () => showView('learn', true);
 if (element('game-nav')) element('game-nav').onclick = () => showView('game', true);
+if (element('race-nav')) element('race-nav').onclick = () => showView('race', true);
 if (element('calc-clear-btn')) element('calc-clear-btn').onclick = clearCalculatorSetup;
 if (element('calc-presets')) {
   element('calc-presets').onclick = event => {
+    const delBtn = event.target.closest('button[data-del-preset]');
+    if (delBtn && typeof deleteSavedCalcPreset === 'function') {
+      deleteSavedCalcPreset(Number(delBtn.dataset.delPreset));
+      return;
+    }
+    const savedBtn = event.target.closest('button[data-saved-preset]');
+    if (savedBtn && typeof getSavedCalcPresets === 'function') {
+      const saved = getSavedCalcPresets(activeMethod);
+      const item = saved[Number(savedBtn.dataset.savedPreset)];
+      if (item && item.draft) {
+        fillFormFromDraft(item.draft);
+        calculate();
+      }
+      return;
+    }
     const btn = event.target.closest('button[data-calc-preset]');
     if (!btn) return;
     const list = CALC_PRESETS[activeMethod] || [];
@@ -754,7 +792,7 @@ syncMethodChrome();
 syncThemeButton();
 
 document.addEventListener('keydown', event => {
-  if (!element('learn').hidden || !element('game').hidden) return;
+  if (!element('learn').hidden || !element('game').hidden || (element('race') && !element('race').hidden)) return;
   if (event.ctrlKey || event.metaKey || event.altKey) return;
   if (event.target?.closest?.('#table-scroll')) return;
   const tag = event.target?.tagName;

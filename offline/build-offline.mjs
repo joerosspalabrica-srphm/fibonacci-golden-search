@@ -206,9 +206,15 @@ const offlineStyles = [
   read('./styles/learn.css'),
   read('./styles/gss-theme.css'),
   read('./styles/game.css'),
+  read('./styles/ultimate-ux.css'),
 ].join('\n');
 
 const stylesheet = compactCss(baseStyles + read(src + 'styles.css').replace(/^@import[^\n]*\n/, '') + offlineStyles);
+
+const isPwa = process.argv.includes('--pwa');
+const pwaBootstrap = isPwa
+  ? `\nif ('serviceWorker' in navigator && location.protocol !== 'file:') { window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); }); }`
+  : '';
 
 const script = compactJs([
   transpile('math/fibonacci.ts'),
@@ -235,13 +241,23 @@ const script = compactJs([
   read('./game/game-audio.js'),
   read('./game/game-characters.js'),
   read('./game/game-engine.js'),
+  read('./race/race-engine.js'),
+  read('./calc/ux-enhancements.js'),
+  pwaBootstrap,
 ].join('\n'));
 
 const scriptHash = createHash('sha256').update(script, 'utf8').digest('base64');
-const cspMeta = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-${scriptHash}'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none';">`;
+const cspDirectives = isPwa
+  ? `default-src 'self'; script-src 'sha256-${scriptHash}' 'self'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self' data:; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none';`
+  : `default-src 'none'; script-src 'sha256-${scriptHash}'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none';`;
+const cspMeta = `<meta http-equiv="Content-Security-Policy" content="${cspDirectives}">`;
+const pwaHead = isPwa
+  ? `<link rel="manifest" href="./manifest.json">\n  <meta name="theme-color" content="#145bc5">`
+  : '';
 
 const page = read('./offline.html')
   .replace('<!-- APP_CSP -->', () => cspMeta)
+  .replace('<!-- APP_PWA_HEAD -->', () => pwaHead)
   .replace('/* APP_STYLES */', () => stylesheet)
   .replace('/* APP_SCRIPT */', () => script);
 

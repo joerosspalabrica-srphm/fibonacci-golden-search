@@ -449,10 +449,21 @@ input[aria-invalid="true"] {
   font-size: .8rem;
   line-height: 1.35;
   font-weight: 600;
-  min-height: 30px;
+  min-height: 44px;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   transition: background-color 220ms ease, border-color 220ms ease;
+}
+
+/* Lock Iteration panel height on desktop so progressive row reveal never resizes the Plot */
+@media (min-width: 981px) {
+  .workspace > .history {
+    height: clamp(148px, 23vh, 215px);
+    height: clamp(148px, 23dvh, 215px);
+    min-height: clamp(148px, 23dvh, 215px);
+    max-height: clamp(148px, 23dvh, 215px);
+  }
 }
 .plot-narration.is-compare {
   background: var(--accent-soft);
