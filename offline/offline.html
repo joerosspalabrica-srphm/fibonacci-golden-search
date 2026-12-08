@@ -102,13 +102,14 @@
         <div class="timeline"><label for="timeline">Timeline</label><input id="timeline" type="range" min="0" max="1" step="0.005" value="0"><output id="progress" for="timeline"></output></div>
       </section>
       <section class="panel history" id="history-panel" aria-labelledby="history-heading">
-        <div class="history-toolbar"><h2 id="history-heading">Iteration</h2><div class="export-actions"><button class="button secondary export" id="export" type="button">CSV</button><button class="button secondary export" id="export-print" type="button" title="Print or save CCS 239 solution sheet as PDF">Print / PDF</button><button class="button primary export" id="export-excel" type="button">Export Excel</button></div></div>
+        <div class="history-toolbar"><h2 id="history-heading">Iteration</h2><div class="export-actions"><button class="button secondary export show-all-btn" id="show-all-rows" type="button" aria-pressed="false" title="Show all iteration rows and final result immediately">Show all</button><button class="button secondary export" id="export" type="button">CSV</button><button class="button secondary export" id="export-print" type="button" title="Print or save CCS 239 solution sheet as PDF">Print / PDF</button><button class="button primary export" id="export-excel" type="button">Export Excel</button></div></div>
         <div class="table-scroll" id="table-scroll" role="region" tabindex="0" aria-label="Scrollable iteration history"><table id="history-table"><thead id="history-head"><tr><th scope="col">k</th><th scope="col">a<sub>k</sub></th><th scope="col">b<sub>k</sub></th><th scope="col">p<sub>k</sub></th><th scope="col">α<sub>k</sub></th><th scope="col">β<sub>k</sub></th><th scope="col">f(α<sub>k</sub>)</th><th scope="col">f(β<sub>k</sub>)</th><th scope="col">Width</th><th scope="col">Retained interval</th><th scope="col" id="status-col">≤ ε</th></tr></thead><tbody id="rows"></tbody></table><p class="empty-table" id="empty" hidden>The starting interval already meets the tolerance.</p></div>
-        <div class="gss-approx-bar" id="gss-approx-bar" hidden>
-          <span>Final bracket <strong id="gss-bar-bracket"></strong></span>
-          <span>Width <strong id="gss-bar-width"></strong></span>
-          <span><em id="gss-bar-opt-label">Approx. minimizer</em> <strong id="gss-bar-opt"></strong></span>
-          <span>f(x*) <strong id="gss-bar-fopt"></strong></span>
+        <div class="gss-approx-bar result-summary-strip" id="gss-approx-bar" hidden>
+          <span class="rs-tile"><small>Final bracket</small><strong id="gss-bar-bracket"></strong></span>
+          <span class="rs-tile"><small>Width</small><strong id="gss-bar-width"></strong></span>
+          <span class="rs-tile"><small>Iterations</small><strong id="gss-bar-iters"></strong></span>
+          <span class="rs-tile is-opt"><small id="gss-bar-opt-label">Approx. minimizer x*</small><strong id="gss-bar-opt"></strong></span>
+          <span class="rs-tile is-fopt"><small>f(x*)</small><strong id="gss-bar-fopt"></strong></span>
         </div>
       </section>
     </div>

@@ -756,6 +756,13 @@ element('learn-nav').onclick = () => showView('learn', true);
 if (element('game-nav')) element('game-nav').onclick = () => showView('game', true);
 if (element('race-nav')) element('race-nav').onclick = () => showView('race', true);
 if (element('calc-clear-btn')) element('calc-clear-btn').onclick = clearCalculatorSetup;
+if (element('show-all-rows')) {
+  element('show-all-rows').onclick = () => {
+    showAllRows = !showAllRows;
+    element('show-all-rows').setAttribute('aria-pressed', String(showAllRows));
+    if (run) syncStepUi();
+  };
+}
 if (element('calc-presets')) {
   element('calc-presets').onclick = event => {
     const delBtn = event.target.closest('button[data-del-preset]');

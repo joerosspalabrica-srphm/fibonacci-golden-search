@@ -357,6 +357,71 @@
   }
 }
 
+/* ═══ Explicit Result Summary Strip (Fibonacci + Golden Section) ═══ */
+.show-all-btn[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.result-summary-strip {
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0;
+  padding: 0 !important;
+  border-top: 1.5px solid var(--success-line) !important;
+  border-left: 3.5px solid var(--success-line);
+  background: color-mix(in srgb, var(--success-soft) 55%, var(--surface)) !important;
+  flex-shrink: 0;
+}
+.result-summary-strip[hidden] {
+  display: none !important;
+}
+.result-summary-strip .rs-tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  padding: 5px 9px;
+  min-width: 0;
+  border-right: 1px solid var(--line);
+}
+.result-summary-strip .rs-tile:last-child {
+  border-right: 0;
+}
+.result-summary-strip .rs-tile small {
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.result-summary-strip .rs-tile strong {
+  font-size: 0.84rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.result-summary-strip .rs-tile.is-opt strong {
+  color: var(--success-ink);
+}
+.result-summary-strip .rs-tile.is-fopt strong {
+  color: var(--accent-ink);
+}
+@media (max-width: 820px) {
+  .result-summary-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .result-summary-strip .rs-tile {
+    border-bottom: 1px solid var(--line);
+  }
+}
+
 /* ═══ Print / Save as PDF CCS 239 Solution Sheet ═══ */
 .print-report {
   display: none;

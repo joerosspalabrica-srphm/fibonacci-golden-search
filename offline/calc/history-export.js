@@ -7,14 +7,39 @@ function stepStatus(row, tolerance) {
   return stop ? 'STOP' : 'CONTINUE';
 }
 
+let showAllRows = false;
+
+function populateResultStrip() {
+  const approxBar = element('gss-approx-bar');
+  if (!approxBar || !run) return;
+  const res = run.result;
+  const isGss = res.method === 'gss';
+  const fin = res.finalInterval;
+  const finalW = fin.b - fin.a;
+  const mid = isGss ? res.approxOptimum : (fin.a + fin.b) / 2;
+  let fMid = isGss ? res.approxValue : NaN;
+  if (!isGss) {
+    try { fMid = run.evaluate(mid); } catch {}
+  }
+  const isMax = isGss && res.input.goal === 'max';
+  const itersLabel = isGss
+    ? `Iter ${res.tableRows.at(-1)?.iteration ?? res.steps.length}`
+    : `N = ${res.plan.count}`;
+
+  element('gss-bar-bracket').textContent = `[${format(fin.a, 6)}, ${format(fin.b, 6)}]`;
+  element('gss-bar-width').textContent = `${format(finalW, 6)} ≤ ε`;
+  if (element('gss-bar-iters')) element('gss-bar-iters').textContent = itersLabel;
+  element('gss-bar-opt-label').textContent = isMax ? 'Approx. maximizer x*' : 'Approx. minimizer x*';
+  element('gss-bar-opt').textContent = format(mid, 6);
+  element('gss-bar-fopt').textContent = Number.isFinite(fMid) ? format(fMid, 6) : '—';
+}
+
 function renderHistory() {
   const head = element('history-head');
-  const approxBar = element('gss-approx-bar');
   const tableScroll = element('table-scroll');
   if (tableScroll) tableScroll.scrollTop = 0;
   if (run.result.method === 'gss') {
-    const { tableRows, input, finalInterval, finalWidth, approxOptimum, approxValue } = run.result;
-    const isMax = input.goal === 'max';
+    const { tableRows, input } = run.result;
     const tolLabel = format(input.tolerance);
     head.innerHTML = `<tr><th scope="col">Iteration</th><th scope="col">a</th><th scope="col">b</th><th scope="col">a<sub>i+1</sub></th><th scope="col">b<sub>i+1</sub></th><th scope="col">f(a<sub>i+1</sub>)</th><th scope="col">f(b<sub>i+1</sub>)</th><th scope="col">b &minus; a</th><th scope="col">Decision</th><th scope="col">Status</th></tr>`;
     element('rows').innerHTML = tableRows.map(row => {
@@ -26,20 +51,12 @@ function renderHistory() {
       return `<tr data-step="${row.stepIndex}" data-stop-row="${stop ? '1' : '0'}"><th scope="row"><button type="button" aria-label="Show iteration ${row.iteration}">${row.iteration}</button></th><td>${format(row.a, 6)}</td><td>${format(row.b, 6)}</td><td>${format(row.aNext, 6)}</td><td>${format(row.bNext, 6)}</td><td>${format(row.fANext, 6)}</td><td>${format(row.fBNext, 6)}</td><td>${format(row.width, 6)}</td><td><span class="interval-cell">${decisionHtml}</span></td><td><span class="status-badge ${stop ? 'is-stop' : 'is-continue'}" title="${title}">${row.status}</span></td></tr>`;
     }).join('');
     element('empty').hidden = true;
+    populateResultStrip();
     if (typeof syncExportButtons === 'function') syncExportButtons();
     else element('export').disabled = !tableRows.length;
-    if (approxBar) {
-      approxBar.hidden = false;
-      element('gss-bar-bracket').textContent = `[${format(finalInterval.a, 6)}, ${format(finalInterval.b, 6)}]`;
-      element('gss-bar-width').textContent = format(finalWidth, 6);
-      element('gss-bar-opt-label').textContent = isMax ? 'Approx. maximizer' : 'Approx. minimizer';
-      element('gss-bar-opt').textContent = format(approxOptimum, 6);
-      element('gss-bar-fopt').textContent = format(approxValue, 6);
-    }
     return;
   }
 
-  if (approxBar) approxBar.hidden = true;
   const { steps, input } = run.result;
   const tolLabel = format(input.tolerance);
   head.innerHTML = `<tr><th scope="col">k</th><th scope="col">a<sub>k</sub></th><th scope="col">b<sub>k</sub></th><th scope="col">p<sub>k</sub></th><th scope="col">α<sub>k</sub></th><th scope="col">β<sub>k</sub></th><th scope="col">f(α<sub>k</sub>)</th><th scope="col">f(β<sub>k</sub>)</th><th scope="col">Width</th><th scope="col">Retained interval</th><th scope="col" id="status-col">≤ ε (${tolLabel})</th></tr>`;
@@ -52,6 +69,7 @@ function renderHistory() {
     return `<tr data-step="${row.k}"><th scope="row"><button type="button" aria-label="Show iteration ${row.k}">${row.k}</button></th>${stepValues(row).slice(1).map(value => `<td>${format(value)}</td>`).join('')}<td><span class="interval-cell">${interval(row.after)}</span>${row.decision === 'tie' ? '<span class="tie-note">Tie</span>' : ''}</td><td><span class="status-badge ${stop ? 'is-stop' : 'is-continue'}" title="${title}">${status}</span></td></tr>`;
   }).join('');
   element('empty').hidden = steps.length > 0;
+  populateResultStrip();
   if (typeof syncExportButtons === 'function') syncExportButtons();
   else element('export').disabled = !steps.length;
 }
@@ -121,14 +139,14 @@ function syncStepUi() {
 
   const approxBar = element('gss-approx-bar');
   if (approxBar) {
-    approxBar.hidden = !isGss || step < count;
+    approxBar.hidden = !(showAllRows || step >= count);
   }
 
   let visibleRows = 0;
   for (const row of element('rows').children) {
     const rowStep = Number(row.dataset.step);
     const isStopRow = row.dataset.stopRow === '1';
-    const isFuture = isStopRow ? step < count : rowStep > step;
+    const isFuture = showAllRows ? false : (isStopRow ? step < count : rowStep > step);
     const active = isStopRow ? step === count : rowStep === step;
     row.hidden = isFuture;
     if (!isFuture) visibleRows++;
