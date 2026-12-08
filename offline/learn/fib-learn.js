@@ -7,6 +7,8 @@ const LEARN_STEPS = [
 ];
 
 
+const FIB_LEARN_BASE_DURATION = 7600;
+
 const learnState = {
   step: 0,
   sourceMode: 'lecture', // 'lecture' | 'calc'
@@ -25,7 +27,7 @@ const learnState = {
   rafId: 0,
   holdTimer: 0,
   startedAt: 0,
-  duration: 2600,
+  duration: 7600,
   evalFn: null,
   compiledExpr: '',
   result: null,
@@ -170,12 +172,8 @@ function renderLearnRightPanel() {
     const fmtBound = v => format(v, Math.abs(v) > 0 && Math.abs(v) < 0.01 ? 6 : 2);
     const fmtParam = v => format(v, Math.abs(v) > 0 && Math.abs(v) < 0.01 ? 6 : 2);
     body.innerHTML = `
-      <div class="learn-formula-card">
-        <div class="learn-formula-eq">F<sub>N+1</sub> &ge; ${learnFractionHtml('(b<sub>0</sub> &minus; a<sub>0</sub>)(1 + 2&epsilon;<sub>1</sub>)', '&epsilon;')}</div>
-        <div class="learn-formula-live" id="learn-s1-live">
-          = ${format(b - a)} &times; ${format(1 + 2 * perturbation)} / ${format(tolerance)} = <strong>${format(threshold, 3)}</strong>
-          &rarr; <span class="nowrap">F<sub>${N + 1}</sub> = <strong>${fTarget}</strong></span> <span class="nowrap">(N = ${N})</span>
-        </div>
+      <div class="learn-result-box" id="learn-s1-live">
+        Target &ge; <strong>${format(threshold, 3)}</strong> &rarr; <span class="nowrap">F<sub>${N + 1}</sub> = <strong>${fTarget}</strong></span> <span class="nowrap">(N = ${N})</span>
       </div>
       <div class="learn-control-group">
         <div class="learn-control-head"><span>Interval [a<sub>0</sub>, b<sub>0</sub>]</span><strong id="learn-ab-val">[${fmtBound(a)}, ${fmtBound(b)}]</strong></div>
@@ -192,12 +190,7 @@ function renderLearnRightPanel() {
         <div class="learn-control-head"><label for="learn-pert">&epsilon;<sub>1</sub></label><strong id="learn-pert-out">${fmtParam(perturbation)}</strong></div>
         <input id="learn-pert" type="range" min="${pertRange.min}" max="${pertRange.max}" step="${pertRange.step}" value="${perturbation}">
       </div>
-      <p class="form-error" id="learn-s1-warn" role="alert" hidden></p>
-      <div id="learn-tele-host">${buildTelescopingHtml(N, perturbation, learnState.progress)}</div>
-      <p class="learn-callout-note" id="learn-s1-note">
-        At what index <strong>N + 1</strong> do we achieve a Fibonacci term of at least <strong>${format(threshold, 3)}</strong>?
-        Here <strong>N + 1 = ${N + 1}</strong> &rarr; <strong>N = ${N}</strong> iterations.
-      </p>`;
+      <p class="form-error" id="learn-s1-warn" role="alert" hidden></p>`;
 
     const aEl = element('learn-a');
     const bEl = element('learn-b');
@@ -214,9 +207,8 @@ function renderLearnRightPanel() {
       element('learn-b-out').textContent = fmtBound(learnState.b);
       element('learn-tol-out').textContent = fmtParam(learnState.tolerance);
       element('learn-pert-out').textContent = fmtParam(learnState.perturbation);
-      element('learn-s1-live').innerHTML = `= ${format(learnState.b - learnState.a)} &times; ${format(1 + 2 * learnState.perturbation)} / ${format(learnState.tolerance)} = <strong>${format(th, 3)}</strong> &rarr; <span class="nowrap">F<sub>${n + 1}</sub> = <strong>${ft}</strong></span> <span class="nowrap">(N = ${n})</span>`;
-      element('learn-s1-note').innerHTML = `At what index <strong>N + 1</strong> do we achieve a Fibonacci term of at least <strong>${format(th, 3)}</strong>? Here <strong>N + 1 = ${n + 1}</strong> &rarr; <strong>N = ${n}</strong> iterations.`;
-      element('learn-tele-host').innerHTML = buildTelescopingHtml(n, learnState.perturbation, 1);
+      element('learn-s1-live').innerHTML = `Target &ge; <strong>${format(th, 3)}</strong> &rarr; <span class="nowrap">F<sub>${n + 1}</sub> = <strong>${ft}</strong></span> <span class="nowrap">(N = ${n})</span>`;
+      if (element('learn-tele-host')) element('learn-tele-host').innerHTML = buildTelescopingHtml(n, learnState.perturbation, 1);
     };
     const onChange = source => {
       stopLearnAnimation();
@@ -285,12 +277,6 @@ function renderLearnRightPanel() {
     const sk = steps[k - 1];
     const prevSk = steps[k - 2];
     const reuseIn = reusedPoint(prevSk, sk);
-    const j = N - k + 2;
-    const fTotal = !sk.final ? plan.fib[j] : 2;
-    const fSmall = !sk.final ? plan.fib[j - 2] : 1;
-    const pk = sk.ratio;
-    const alphaVal = sk.alpha;
-    const betaVal = sk.beta;
     const chainCount = Math.min(steps.length, 6);
 
     const kButtons = chainCount > 0
@@ -299,16 +285,8 @@ function renderLearnRightPanel() {
         ).join('')}</div></div>`
       : '';
 
-    const ratioExpr = sk.final
-      ? `p<sub>${k}</sub> = ${learnFractionHtml('1', '2')} &minus; &epsilon;<sub>1</sub> = <strong>${format(pk, 4)}</strong>`
-      : `p<sub>${k}</sub> = 1 &minus; ${learnFractionHtml(`F<sub>${j - 1}</sub>`, `F<sub>${j}</sub>`)} = ${learnFractionHtml(fSmall, fTotal)} = <strong>${format(pk, 4)}</strong>`;
-
     body.innerHTML = `
       ${kButtons}
-      <div class="learn-formula-card">
-        <div class="learn-formula-eq">${ratioExpr}</div>
-        <div class="learn-ratio-val">&alpha;<sub>${k}</sub> = <strong>${format(alphaVal)}</strong>${reuseIn?.to === 'alpha' ? ' <span class="reuse-chip">↻ reused</span>' : ''} &nbsp;&middot;&nbsp; &beta;<sub>${k}</sub> = <strong>${format(betaVal)}</strong>${reuseIn?.to === 'beta' ? ' <span class="reuse-chip">↻ reused</span>' : ''}</div>
-      </div>
       <div class="learn-callout-note">
         <strong>Sequence generator (0 &le; p<sub>k</sub> &le; 1/2)</strong>
         <div class="learn-gen-eq">p<sub>k+1</sub> = 1 &minus; ${learnFractionHtml('p<sub>k</sub>', '1 &minus; p<sub>k</sub>')}</div>
@@ -402,8 +380,8 @@ function renderLearnRightPanel() {
           learnState.quizChoice = choice;
           renderLearnRightPanel();
           restoreLearnFocus(body, `[data-quiz="${choice}"]`, hadFocus);
-          if (choice === correctSide) startLearnStepAnimation(true);
-          else paintLearnFrame();
+          learnState.progress = Math.max(learnState.progress, 0.72);
+          startLearnStepAnimation(false);
         };
       }
       element('learn-toggle-unimodal').onclick = () => {
@@ -418,11 +396,6 @@ function renderLearnRightPanel() {
   } else if (idx === 3) {
     const mid = finalInterval.a + (finalInterval.b - finalInterval.a) / 2;
     const width0 = b - a;
-    const fibEvals = Math.max(1, N + 1);
-    const gssEvals = width0 <= tolerance ? 1 : Math.ceil(Math.log(tolerance / width0) / Math.log(0.6180339887498949)) + 1;
-    const dichEvals = width0 <= tolerance ? 1 : 2 * Math.ceil(Math.log2(width0 / tolerance));
-    const ternEvals = width0 <= tolerance ? 1 : 2 * Math.ceil(Math.log(tolerance / width0) / Math.log(2 / 3));
-    const maxEvals = Math.max(fibEvals, gssEvals, dichEvals, ternEvals, 1);
     const mode = learnState.epsDemoMode;
 
     body.innerHTML = `
@@ -443,17 +416,6 @@ function renderLearnRightPanel() {
         <span class="learn-mini-kicker">RESULT</span>
         <div class="learn-result-box">Minimizer x* &approx; (a + b) / 2 = <strong>${format(mid, 4)}</strong></div>
         <div class="learn-result-box">Final bracket <strong>${interval(finalInterval)}</strong> &middot; width ${format(finalWidth, 4)} &le; &epsilon;</div>
-      </div>
-      <div class="learn-wins-card">
-        <strong>Why Fibonacci Wins</strong>
-        <div class="learn-bars" id="learn-bars">
-          ${[
-            { name: 'Fibonacci', count: fibEvals, cls: 'is-best' },
-            { name: 'Golden Section (GSS)', count: gssEvals, cls: '' },
-            { name: 'Dichotomous', count: dichEvals, cls: '' },
-            { name: 'Ternary', count: ternEvals, cls: '' },
-          ].map(row => `<div class="learn-bar-row ${row.cls}"><div class="learn-bar-label"><span>${row.name}</span><strong>${row.count}</strong></div><div class="learn-bar-track"><div class="learn-bar-fill" data-target-pct="${Math.round((row.count / maxEvals) * 100)}" style="width:100%;transform-origin:left center;transform:scaleX(0)"></div></div></div>`).join('')}
-        </div>
       </div>`;
 
     for (const btn of body.querySelectorAll('[data-eps-mode]')) {
@@ -477,26 +439,7 @@ function renderLearnRightPanel() {
         <div class="learn-result-box">[a<sub>0</sub>, b<sub>0</sub>] = ${interval({ a, b })} &middot; &epsilon; = ${format(tolerance)} &middot; &epsilon;<sub>1</sub> = ${format(perturbation)}</div>
         <div class="learn-result-box">F<sub>${N + 1}</sub> = <strong>${fTarget}</strong> &rarr; N = <strong>${N}</strong> &middot; Final <strong>${interval(finalInterval)}</strong></div>
         <div class="learn-result-box">Minimizer x* &approx; <strong>${format(mid, 4)}</strong></div>
-      </div>
-      <div class="learn-sheet-actions">
-        <button class="button secondary" id="learn-copy-sheet" type="button">Copy Formulas</button>
-        <span class="sr-only" id="learn-copy-live" role="status" aria-live="polite" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0"></span>
       </div>`;
-
-    element('learn-copy-sheet').onclick = () => {
-      const text = [
-        'Fibonacci Search Method — Formula Reference',
-        '1. Fibonacci sequence: F_0 = F_1 = 1, F_n = F_{n-1} + F_{n-2}',
-        '2. Iteration count N: F_{N+1} >= (b_0 - a_0)(1 + 2*eps_1) / eps',
-        '3. Ratio schedule: p_k = 1 - F_{N-(k-1)} / F_{N-(k-2)}  (0 <= p_k <= 1/2)',
-        '   Sequence generator: p_{k+1} = 1 - p_k / (1 - p_k)',
-        '4. Final iteration N: p_N = 1/2 - eps_1  (keeps points distinct)',
-        '5. Trial points: alpha_k = a + p_k(b - a), beta_k = b - p_k(b - a)',
-        '   If f(alpha) < f(beta), retain [a, beta]; else retain [alpha, b].',
-        '   Stop when Width <= eps.',
-      ].join('\n');
-      copyTextWithButtonFeedback(element('learn-copy-sheet'), text, element('learn-copy-live'));
-    };
   }
 }
 
@@ -507,6 +450,7 @@ function paintLearnFrame() {
   const svgWrap = element('learn-svg-wrap');
   const svg = element('learn-svg');
   const sub = element('learn-sub');
+  renderFibLearnCalcBoard();
 
   // Step 5: Exam Cheat Sheet view (replaces SVG with crisp Cambria Math reference cards)
   if (idx === 4) {
@@ -558,7 +502,8 @@ function paintLearnFrame() {
     return;
   }
 
-  svgWrap.hidden = false;
+  const split = element('learn-stage-split');
+  const showSvg = Boolean(svgWrap && !svgWrap.hidden && (!split || split.dataset.learnView !== 'calc'));
 
   const isEpsZoom = idx === 3 && (learnState.epsDemoMode === 'collide0' || learnState.epsDemoMode === 'split');
   const activeEval = idx === 2 && learnState.nonUnimodal ? NON_UNIMODAL_FN : learnState.evalFn;
@@ -574,126 +519,109 @@ function paintLearnFrame() {
       ? (lastStepZoom ? lastStepZoom.before.b : b)
       : b;
 
-  const m = learnPlotMetrics(activeEval, activeA, activeB);
-  const { left, right, top, bottom, plotW, plotH, toX, toY, curvePath } = m;
-  const { defs, baseBg, axes } = learnSvgChrome(m);
+  const m = showSvg ? learnPlotMetrics(activeEval, activeA, activeB) : null;
+  const { left = 54, right = 608, top = 22, bottom = 248, plotW = 554, plotH = 226, toX = x => x, toY = y => y, curvePath = '' } = m || {};
+  const { defs = '', baseBg = '', axes = '' } = m ? learnSvgChrome(m) : {};
 
-  const xA = toX(activeA);
-  const xB = toX(activeB);
+  const xA = showSvg ? toX(activeA) : left;
+  const xB = showSvg ? toX(activeB) : right;
 
   if (idx === 0) {
-    const fTarget = plan.fib[N + 1] ?? 1;
-    svg.setAttribute('aria-label', `Fibonacci Search Step 1: Initial interval [${format(a, 2)}, ${format(b, 2)}] and planned F_${N + 1} = ${fTarget} for N = ${N} iterations`);
-    const pBracket = easeOutCubic(clamp01(progress / 0.4));
-    const cx = (xA + xB) / 2;
-    const curL = lerp(cx, xA, pBracket);
-    const curR = lerp(cx, xB, pBracket);
+    if (showSvg) {
+      const fTarget = plan.fib[N + 1] ?? 1;
+      svg.setAttribute('aria-label', `Fibonacci Search Step 1: Initial interval [${format(a, 2)}, ${format(b, 2)}] and planned F_${N + 1} = ${fTarget} for N = ${N} iterations`);
+      const pBracket = easeOutCubic(clamp01(progress / 0.4));
+      const cx = (xA + xB) / 2;
+      const curL = lerp(cx, xA, pBracket);
+      const curR = lerp(cx, xB, pBracket);
 
-    svg.innerHTML = `${defs}${baseBg}
-      <rect class="keep-fill" x="${curL}" y="${top}" width="${Math.max(0, curR - curL)}" height="${plotH}" opacity="${pBracket}"/>
-      <line class="bound-tick" x1="${xA}" x2="${xA}" y1="${top}" y2="${bottom}" opacity="${pBracket}"/>
-      <line class="bound-tick" x1="${xB}" x2="${xB}" y1="${top}" y2="${bottom}" opacity="${pBracket}"/>
-      <path class="objective-curve" d="${curvePath}" clip-path="url(#learn-clip)"/>
-      ${axes}
-      <text class="learn-axis-pt" x="${xA}" y="${bottom + 18}" text-anchor="middle" opacity="${pBracket}">a₀ = ${format(a, 2)}</text>
-      <text class="learn-axis-pt" x="${xB}" y="${bottom + 18}" text-anchor="middle" opacity="${pBracket}">b₀ = ${format(b, 2)}</text>`;
-
-    // Update live telescoping cancellation in sidebar
-    const teleHost = element('learn-tele-host');
-    if (teleHost) teleHost.innerHTML = buildTelescopingHtml(N, perturbation, progress);
-
-    const targetIdx = N + 1;
-    let items = plan.fib.map((val, i) => ({ i, val }));
-    if (items.length > 9) {
-      items = [...items.slice(0, 2), { ellipsis: true }, ...items.slice(items.length - 6)];
-    }
-    const scanP = clamp01((progress - 0.25) / 0.65);
-    const scanIndex = Math.min(targetIdx, Math.floor(scanP * (targetIdx + 0.99)));
-    const locked = progress >= 0.9;
-
-    const threshold = ((b - a) * (1 + 2 * perturbation)) / tolerance;
-    const bannerHtml = locked
-      ? `F<sub>N+1</sub> &ge; (b<sub>0</sub> &minus; a<sub>0</sub>)(1 + 2&epsilon;<sub>1</sub>) / &epsilon; = <strong>${format(threshold, 3)}</strong> &rarr; Lock <strong>F<sub>${targetIdx}</sub> = ${format(plan.fib[targetIdx], 6)}</strong> (N = ${N})`
-      : `Scanning F<sub>0</sub>&hellip;F<sub>${targetIdx}</sub> for F<sub>N+1</sub> &ge; <strong>${format(threshold, 3)}</strong>&hellip;`;
-    sub.innerHTML = `<div class="learn-fib-banner">${bannerHtml}</div>
-      <div class="learn-fib-strip">${items.map(item => {
-        if (item.ellipsis) return `<div class="learn-fib-ellipsis" aria-hidden="true">…</div>`;
-        const isTarget = item.i === targetIdx;
-        const isHot = isTarget ? locked : (!locked && item.i === scanIndex && progress > 0.25);
-        const isPassed = item.i < scanIndex && !isTarget;
-        return `<div class="learn-fib-card${isTarget && locked ? ' is-winner' : ''}${isHot ? ' is-scanning' : ''}${isPassed ? ' is-passed' : ''}">
-          <span>F<sub>${item.i}</sub> =</span>
-          <strong>${format(item.val, 6)}</strong>
-        </div>`;
-      }).join('')}</div>`;
-  } else if (idx === 1) {
-    if (!steps.length) {
-      svg.setAttribute('aria-label', `Fibonacci Search Step 2: Initial interval [${format(a, 2)}, ${format(b, 2)}] already satisfies width <= epsilon (N = 0)`);
       svg.innerHTML = `${defs}${baseBg}
-        <rect class="keep-fill" x="${xA}" y="${top}" width="${Math.max(0, xB - xA)}" height="${plotH}"/>
-        <line class="bound-tick" x1="${xA}" x2="${xA}" y1="${top}" y2="${bottom}"/>
-        <line class="bound-tick" x1="${xB}" x2="${xB}" y1="${top}" y2="${bottom}"/>
+        <rect class="keep-fill" x="${curL}" y="${top}" width="${Math.max(0, curR - curL)}" height="${plotH}" opacity="${pBracket}"/>
+        <line class="bound-tick" x1="${xA}" x2="${xA}" y1="${top}" y2="${bottom}" opacity="${pBracket}"/>
+        <line class="bound-tick" x1="${xB}" x2="${xB}" y1="${top}" y2="${bottom}" opacity="${pBracket}"/>
         <path class="objective-curve" d="${curvePath}" clip-path="url(#learn-clip)"/>
         ${axes}
-        <text class="learn-axis-pt" x="${xA}" y="${bottom + 18}" text-anchor="middle">a₀ = ${format(a, 2)}</text>
-        <text class="learn-axis-pt" x="${xB}" y="${bottom + 18}" text-anchor="middle">b₀ = ${format(b, 2)}</text>`;
+        <text class="learn-axis-pt" x="${xA}" y="${bottom + 18}" text-anchor="middle" opacity="${pBracket}">a₀ = ${format(a, 2)}</text>
+        <text class="learn-axis-pt" x="${xB}" y="${bottom + 18}" text-anchor="middle" opacity="${pBracket}">b₀ = ${format(b, 2)}</text>`;
+    }
+    sub.innerHTML = '';
+  } else if (idx === 1) {
+    if (!steps.length) {
+      if (showSvg) {
+        svg.setAttribute('aria-label', `Fibonacci Search Step 2: Initial interval [${format(a, 2)}, ${format(b, 2)}] already satisfies width <= epsilon (N = 0)`);
+        svg.innerHTML = `${defs}${baseBg}
+          <rect class="keep-fill" x="${xA}" y="${top}" width="${Math.max(0, xB - xA)}" height="${plotH}"/>
+          <line class="bound-tick" x1="${xA}" x2="${xA}" y1="${top}" y2="${bottom}"/>
+          <line class="bound-tick" x1="${xB}" x2="${xB}" y1="${top}" y2="${bottom}"/>
+          <path class="objective-curve" d="${curvePath}" clip-path="url(#learn-clip)"/>
+          ${axes}
+          <text class="learn-axis-pt" x="${xA}" y="${bottom + 18}" text-anchor="middle">a₀ = ${format(a, 2)}</text>
+          <text class="learn-axis-pt" x="${xB}" y="${bottom + 18}" text-anchor="middle">b₀ = ${format(b, 2)}</text>`;
+      }
       sub.innerHTML = `<p class="learn-caption-bar">Initial width already satisfies width &le; &epsilon; &mdash; lower &epsilon; in Step 1 to inspect Fibonacci ratios.</p>`;
       return;
     }
     const k = Math.min(Math.max(1, learnState.chainK), steps.length);
-    svg.setAttribute('aria-label', `Fibonacci Search Step 2: Ratio split and point reuse at iteration k = ${k}`);
     const sk = steps[k - 1];
     const prevSk = steps[k - 2];
     const reuseIn = reusedPoint(prevSk, sk);
     const curBefore = sk.before;
-    const xCurA = toX(curBefore.a);
-    const xCurB = toX(curBefore.b);
-    const alphaVal = sk.alpha;
-    const betaVal = sk.beta;
-    const alphaX = toX(alphaVal);
-    const betaX = toX(betaVal);
-    const alphaY = toY(sk.fAlpha);
-    const betaY = toY(sk.fBeta);
-
-    const slideA = reuseIn?.to === 'alpha' ? 1 : easeInOutCubic(clamp01(progress / 0.52));
-    const slideB = reuseIn?.to === 'beta' ? 1 : easeInOutCubic(clamp01((progress - (reuseIn ? 0 : 0.1)) / 0.52));
     const pBars = easeOutCubic(clamp01((progress - 0.45) / 0.55));
-    const curAVal = lerp(curBefore.a, alphaVal, slideA);
-    const curBVal = lerp(curBefore.b, betaVal, slideB);
-    const curAX = toX(curAVal);
-    const curBX = toX(curBVal);
-    const safeY = (xv, fb) => {
-      const y = safeLearnEval(activeEval, xv, NaN);
-      return Number.isFinite(y) ? Math.max(top - 12, Math.min(bottom + 12, toY(y))) : fb;
-    };
-    const curAY = slideA >= 0.999 ? alphaY : safeY(curAVal, alphaY);
-    const curBY = slideB >= 0.999 ? betaY : safeY(curBVal, betaY);
-    const glideA = reuseIn?.to === 'alpha' ? '' : `<path class="glide-trail alpha" d="${learnCurveSegment(activeEval, curBefore.a, curAVal, toX, toY, top, bottom)}" clip-path="url(#learn-clip)" opacity="${(1 - pBars * 0.7) * 0.65}"/>`;
-    const glideB = reuseIn?.to === 'beta' ? '' : `<path class="glide-trail beta" d="${learnCurveSegment(activeEval, curBefore.b, curBVal, toX, toY, top, bottom)}" clip-path="url(#learn-clip)" opacity="${(1 - pBars * 0.7) * 0.65}"/>`;
+    let xCurA = left;
+    let xCurB = right;
+    let alphaX = left + sk.ratio * (right - left);
+    let betaX = right - sk.ratio * (right - left);
 
-    const reuseTag = reuseIn
-      ? `<g opacity="${clamp01(progress * 2 + 0.3)}">
-          <rect class="learn-pill-bg" x="${Math.max(left + 4, Math.min(right - 102, (reuseIn.to === 'alpha' ? alphaX : betaX) - 49))}" y="${Math.max(top + 6, (reuseIn.to === 'alpha' ? alphaY : betaY) - 34)}" width="98" height="20" rx="3"/>
-          <text class="learn-pill-text" x="${Math.max(left + 53, Math.min(right - 53, (reuseIn.to === 'alpha' ? alphaX : betaX)))}" y="${Math.max(top + 20, (reuseIn.to === 'alpha' ? alphaY : betaY) - 20)}" text-anchor="middle">↻ pinned x=${format(reuseIn.value)}</text>
-        </g>`
-      : '';
+    if (showSvg) {
+      svg.setAttribute('aria-label', `Fibonacci Search Step 2: Ratio split and point reuse at iteration k = ${k}`);
+      xCurA = toX(curBefore.a);
+      xCurB = toX(curBefore.b);
+      const alphaVal = sk.alpha;
+      const betaVal = sk.beta;
+      alphaX = toX(alphaVal);
+      betaX = toX(betaVal);
+      const alphaY = toY(sk.fAlpha);
+      const betaY = toY(sk.fBeta);
 
-    svg.innerHTML = `${defs}${baseBg}
-      <rect class="keep-fill" x="${xCurA}" y="${top}" width="${Math.max(0, xCurB - xCurA)}" height="${plotH}"/>
-      <line class="bound-tick" x1="${xCurA}" x2="${xCurA}" y1="${top}" y2="${bottom}"/>
-      <line class="bound-tick" x1="${xCurB}" x2="${xCurB}" y1="${top}" y2="${bottom}"/>
-      <line class="guide alpha" x1="${curAX}" x2="${curAX}" y1="${curAY}" y2="${bottom}" opacity="${reuseIn?.to === 'alpha' ? 0.85 : clamp01(slideA * 2) * 0.72}"/>
-      <line class="guide beta" x1="${curBX}" x2="${curBX}" y1="${curBY}" y2="${bottom}" opacity="${reuseIn?.to === 'beta' ? 0.85 : clamp01(slideB * 2) * 0.72}"/>
-      <path class="objective-curve" d="${curvePath}" clip-path="url(#learn-clip)"/>
-      ${glideA}${glideB}
-      ${axes}
-      <circle class="trial-point alpha${reuseIn?.to === 'alpha' ? ' winner' : ''}" cx="${curAX}" cy="${curAY}" r="5.5" opacity="${reuseIn?.to === 'alpha' ? 1 : clamp01(slideA * 4)}"/>
-      <circle class="trial-point beta${reuseIn?.to === 'beta' ? ' winner' : ''}" cx="${curBX}" cy="${curBY}" r="5.5" opacity="${reuseIn?.to === 'beta' ? 1 : clamp01(slideB * 4)}"/>
-      ${reuseTag}
-      <text class="learn-axis-pt" x="${xCurA}" y="${bottom + 18}" text-anchor="middle">a</text>
-      <text class="learn-axis-pt accent-fill" x="${alphaX}" y="${bottom + 18}" text-anchor="middle" opacity="${clamp01(slideA * 1.4)}">α</text>
-      <text class="learn-axis-pt beta-fill" x="${betaX}" y="${bottom + 18}" text-anchor="middle" opacity="${clamp01(slideB * 1.4)}">β</text>
-      <text class="learn-axis-pt" x="${xCurB}" y="${bottom + 18}" text-anchor="middle">b</text>`;
+      const slideA = reuseIn?.to === 'alpha' ? 1 : easeInOutCubic(clamp01(progress / 0.52));
+      const slideB = reuseIn?.to === 'beta' ? 1 : easeInOutCubic(clamp01((progress - (reuseIn ? 0 : 0.1)) / 0.52));
+      const curAVal = lerp(curBefore.a, alphaVal, slideA);
+      const curBVal = lerp(curBefore.b, betaVal, slideB);
+      const curAX = toX(curAVal);
+      const curBX = toX(curBVal);
+      const safeY = (xv, fb) => {
+        const y = safeLearnEval(activeEval, xv, NaN);
+        return Number.isFinite(y) ? Math.max(top - 12, Math.min(bottom + 12, toY(y))) : fb;
+      };
+      const curAY = slideA >= 0.999 ? alphaY : safeY(curAVal, alphaY);
+      const curBY = slideB >= 0.999 ? betaY : safeY(curBVal, betaY);
+      const glideA = reuseIn?.to === 'alpha' ? '' : `<path class="glide-trail alpha" d="${learnCurveSegment(activeEval, curBefore.a, curAVal, toX, toY, top, bottom)}" clip-path="url(#learn-clip)" opacity="${(1 - pBars * 0.7) * 0.65}"/>`;
+      const glideB = reuseIn?.to === 'beta' ? '' : `<path class="glide-trail beta" d="${learnCurveSegment(activeEval, curBefore.b, curBVal, toX, toY, top, bottom)}" clip-path="url(#learn-clip)" opacity="${(1 - pBars * 0.7) * 0.65}"/>`;
+
+      const reuseTag = reuseIn
+        ? `<g opacity="${clamp01(progress * 2 + 0.3)}">
+            <rect class="learn-pill-bg" x="${Math.max(left + 4, Math.min(right - 102, (reuseIn.to === 'alpha' ? alphaX : betaX) - 49))}" y="${Math.max(top + 6, (reuseIn.to === 'alpha' ? alphaY : betaY) - 34)}" width="98" height="20" rx="3"/>
+            <text class="learn-pill-text" x="${Math.max(left + 53, Math.min(right - 53, (reuseIn.to === 'alpha' ? alphaX : betaX)))}" y="${Math.max(top + 20, (reuseIn.to === 'alpha' ? alphaY : betaY) - 20)}" text-anchor="middle">↻ pinned x=${format(reuseIn.value)}</text>
+          </g>`
+        : '';
+
+      svg.innerHTML = `${defs}${baseBg}
+        <rect class="keep-fill" x="${xCurA}" y="${top}" width="${Math.max(0, xCurB - xCurA)}" height="${plotH}"/>
+        <line class="bound-tick" x1="${xCurA}" x2="${xCurA}" y1="${top}" y2="${bottom}"/>
+        <line class="bound-tick" x1="${xCurB}" x2="${xCurB}" y1="${top}" y2="${bottom}"/>
+        <line class="guide alpha" x1="${curAX}" x2="${curAX}" y1="${curAY}" y2="${bottom}" opacity="${reuseIn?.to === 'alpha' ? 0.85 : clamp01(slideA * 2) * 0.72}"/>
+        <line class="guide beta" x1="${curBX}" x2="${curBX}" y1="${curBY}" y2="${bottom}" opacity="${reuseIn?.to === 'beta' ? 0.85 : clamp01(slideB * 2) * 0.72}"/>
+        <path class="objective-curve" d="${curvePath}" clip-path="url(#learn-clip)"/>
+        ${glideA}${glideB}
+        ${axes}
+        <circle class="trial-point alpha${reuseIn?.to === 'alpha' ? ' winner' : ''}" cx="${curAX}" cy="${curAY}" r="5.5" opacity="${reuseIn?.to === 'alpha' ? 1 : clamp01(slideA * 4)}"/>
+        <circle class="trial-point beta${reuseIn?.to === 'beta' ? ' winner' : ''}" cx="${curBX}" cy="${curBY}" r="5.5" opacity="${reuseIn?.to === 'beta' ? 1 : clamp01(slideB * 4)}"/>
+        ${reuseTag}
+        <text class="learn-axis-pt" x="${xCurA}" y="${bottom + 18}" text-anchor="middle">a</text>
+        <text class="learn-axis-pt accent-fill" x="${alphaX}" y="${bottom + 18}" text-anchor="middle" opacity="${clamp01(slideA * 1.4)}">α</text>
+        <text class="learn-axis-pt beta-fill" x="${betaX}" y="${bottom + 18}" text-anchor="middle" opacity="${clamp01(slideB * 1.4)}">β</text>
+        <text class="learn-axis-pt" x="${xCurB}" y="${bottom + 18}" text-anchor="middle">b</text>`;
+    }
 
     const j = N - k + 2;
     const isFinal = sk.final;
@@ -728,38 +656,109 @@ function paintLearnFrame() {
         <text class="ratio-num small" x="${(betaX + xCurB) / 2}" y="57" text-anchor="middle">${isFinal ? '0.5−ε₁' : fSmall}</text>
 
         <path class="ratio-brace" d="${brace(xCurA, xCurB, 74, true)}"/>
-        <text class="ratio-num" x="${(xCurA + xCurB) / 2}" y="93" text-anchor="middle">${isFinal ? `Iteration ${k} (final ε₁ split)` : `Iteration ${k}: F${j} = ${fTotal}`}</text>
+        <text class="ratio-num" x="${(xCurA + xCurB) / 2}" y="93" text-anchor="middle">${isFinal ? `Iteration ${k} (final ε₁ split)` : `Iteration ${k}: F${toSubscript(j)} = ${fTotal}`}</text>
       </g>
     </svg>`;
   } else if (idx === 2) {
     if (learnState.nonUnimodal) {
-      svg.setAttribute('aria-label', 'Fibonacci Search Step 3: Non-unimodal two-valley curve showing how discarding [0, alpha] misses the global minimum');
       const nuAlpha = 0.75;
       const nuBeta = 1.25;
       const fA = safeLearnEval(activeEval, nuAlpha, 0);
       const fB = safeLearnEval(activeEval, nuBeta, 0);
-      const xAl = toX(nuAlpha);
-      const xBe = toX(nuBeta);
-      const yAl = toY(fA);
-      const yBe = toY(fB);
-      const pWipe = easeInOutCubic(clamp01((progress - 0.3) / 0.45));
       const keepLeft = fA <= fB;
-      const keepL = keepLeft ? xA : lerp(xA, xAl, pWipe);
-      const keepR = keepLeft ? lerp(xB, xBe, pWipe) : xB;
-      const discL = keepLeft ? xBe : lerp(xAl, xA, pWipe);
-      const discR = keepLeft ? lerp(xBe, xB, pWipe) : xAl;
-      // Locate lowest point inside the discarded side to highlight the missed valley
       let missX = keepLeft ? 1.85 : 0.28;
-      let missY = safeLearnEval(activeEval, missX, 0);
-      const sStart = keepLeft ? nuBeta : activeA;
-      const sEnd = keepLeft ? activeB : nuAlpha;
-      for (let i = 0; i <= 80; i++) {
-        const tx = sStart + ((sEnd - sStart) * i) / 80;
-        const ty = safeLearnEval(activeEval, tx, Infinity);
-        if (ty < missY) { missY = ty; missX = tx; }
+      if (showSvg) {
+        svg.setAttribute('aria-label', 'Fibonacci Search Step 3: Non-unimodal two-valley curve showing how discarding [0, alpha] misses the global minimum');
+        const xAl = toX(nuAlpha);
+        const xBe = toX(nuBeta);
+        const yAl = toY(fA);
+        const yBe = toY(fB);
+        const pWipe = easeInOutCubic(clamp01((progress - 0.3) / 0.45));
+        const keepL = keepLeft ? xA : lerp(xA, xAl, pWipe);
+        const keepR = keepLeft ? lerp(xB, xBe, pWipe) : xB;
+        const discL = keepLeft ? xBe : lerp(xAl, xA, pWipe);
+        const discR = keepLeft ? lerp(xBe, xB, pWipe) : xAl;
+        let missY = safeLearnEval(activeEval, missX, 0);
+        const sStart = keepLeft ? nuBeta : activeA;
+        const sEnd = keepLeft ? activeB : nuAlpha;
+        for (let i = 0; i <= 80; i++) {
+          const tx = sStart + ((sEnd - sStart) * i) / 80;
+          const ty = safeLearnEval(activeEval, tx, Infinity);
+          if (ty < missY) { missY = ty; missX = tx; }
+        }
+        const xMiss = toX(missX);
+        const yMiss = toY(missY);
+
+        svg.innerHTML = `${defs}
+          <clipPath id="learn-keep-clip"><rect x="${keepL}" y="${top}" width="${Math.max(0, keepR - keepL)}" height="${plotH}"/></clipPath>
+          ${baseBg}
+          <rect class="keep-fill" x="${keepL}" y="${top}" width="${Math.max(0, keepR - keepL)}" height="${plotH}"/>
+          <g opacity="${pWipe > 0 ? 1 : 0}">
+            <rect class="discard-fill" x="${discL}" y="${top}" width="${Math.max(0, discR - discL)}" height="${plotH}"/>
+            <rect x="${discL}" y="${top}" width="${Math.max(0, discR - discL)}" height="${plotH}" fill="url(#learn-discard-hatch)"/>
+          </g>
+          <path class="objective-curve-dim" d="${curvePath}" clip-path="url(#learn-clip)" opacity="${lerp(1, 0.28, pWipe)}"/>
+          <path class="objective-curve" d="${curvePath}" clip-path="url(#learn-keep-clip)"/>
+          ${axes}
+          <circle class="trial-point alpha" cx="${xAl}" cy="${yAl}" r="5"/>
+          <circle class="trial-point beta" cx="${xBe}" cy="${yBe}" r="5"/>
+          <g opacity="${easeOutCubic(clamp01((progress - 0.65) / 0.35))}">
+            <circle class="miss-dot" cx="${xMiss}" cy="${yMiss}" r="6.5"/>
+            <rect class="miss-pill-bg" x="${Math.min(right - 134, Math.max(left + 4, xMiss - 18))}" y="${Math.max(top + 8, yMiss - 32)}" width="130" height="20" rx="3"/>
+            <text class="miss-pill-text" x="${Math.min(right - 69, Math.max(left + 69, xMiss + 47))}" y="${Math.max(top + 22, yMiss - 18)}" text-anchor="middle">⚠ Missed global min!</text>
+          </g>
+          <text class="learn-axis-pt" x="${xA}" y="${bottom + 18}" text-anchor="middle">a₀</text>
+          <text class="learn-axis-pt accent-fill" x="${xAl}" y="${bottom + 18}" text-anchor="middle">α</text>
+          <text class="learn-axis-pt beta-fill" x="${xBe}" y="${bottom + 18}" text-anchor="middle">β</text>
+          <text class="learn-axis-pt" x="${xB}" y="${bottom + 18}" text-anchor="middle">b₀</text>`;
       }
-      const xMiss = toX(missX);
-      const yMiss = toY(missY);
+
+      sub.innerHTML = `<p class="learn-caption-bar is-warn">Because f(α) = ${format(fA, 3)} &gt; f(β) = ${format(fB, 3)}, Fibonacci Search discards [0, α] — throwing away the true global minimum at x ≈ ${format(missX, 2)}!</p>`;
+      return;
+    }
+
+    const s1 = steps[0];
+    if (!s1) {
+      if (showSvg) {
+        svg.setAttribute('aria-label', 'Fibonacci Search Step 3: Compare f(alpha) versus f(beta) and eliminate interval');
+        svg.innerHTML = `${defs}${baseBg}<path class="objective-curve" d="${curvePath}" clip-path="url(#learn-clip)"/>${axes}`;
+      }
+      sub.innerHTML = `<p class="learn-caption-bar">Starting width ${format(b - a)} already meets tolerance &epsilon; = ${format(tolerance)}.</p>`;
+      return;
+    }
+    const reuse12 = reusedPoint(s1, steps[1]);
+    const keepLeft = s1.decision !== 'right';
+    const correctSide = keepLeft ? 'right' : 'left';
+    const showElim = learnState.quizChoice === correctSide || learnState.quizChoice === 'reveal';
+
+    if (showSvg) {
+      svg.setAttribute('aria-label', 'Fibonacci Search Step 3: Compare f(alpha) versus f(beta) and eliminate interval');
+      const xAlpha = toX(s1.alpha);
+      const xBeta = toX(s1.beta);
+      const yAlpha = toY(s1.fAlpha);
+      const yBeta = toY(s1.fBeta);
+      const pBadge = easeOutCubic(clamp01(progress / 0.35));
+      const pWipe = showElim ? easeInOutCubic(clamp01((progress - 0.25) / 0.45)) : 0;
+      const pReuse = showElim ? easeOutCubic(clamp01((progress - 0.65) / 0.35)) : 0;
+
+      const keepL = keepLeft ? xA : lerp(xA, xAlpha, pWipe);
+      const keepR = keepLeft ? lerp(xB, xBeta, pWipe) : xB;
+      const discL = keepLeft ? xBeta : lerp(xAlpha, xA, pWipe);
+      const discR = keepLeft ? lerp(xBeta, xB, pWipe) : xAlpha;
+
+      const cmp = { left: '<', right: '>', tie: '=' }[s1.decision];
+      const badgeStr = `${format(s1.fAlpha, 4)} ${cmp} ${format(s1.fBeta, 4)}`;
+      const badgeW = Math.max(106, Math.round(badgeStr.length * 7.2 + 20));
+      const badgeX = Math.max(left + badgeW / 2 + 4, Math.min(right - badgeW / 2 - 4, (xAlpha + xBeta) / 2));
+      const badgeY = Math.max(top + 14, Math.min(bottom - 72, Math.min(yAlpha, yBeta) - 42));
+
+      const keptX = keepLeft ? xAlpha : xBeta;
+      const keptRole = keepLeft ? 'new β' : 'new α';
+      const calloutDir = keptX > (left + right) / 2 ? -1 : 1;
+      const pillX = Math.max(left + 62, Math.min(right - 62, keptX + calloutDir * 72));
+      const pillY = bottom - 36;
+
+      const [pyA, pyB] = decollideLearnYPills(yAlpha, yBeta);
 
       svg.innerHTML = `${defs}
         <clipPath id="learn-keep-clip"><rect x="${keepL}" y="${top}" width="${Math.max(0, keepR - keepL)}" height="${plotH}"/></clipPath>
@@ -769,218 +768,154 @@ function paintLearnFrame() {
           <rect class="discard-fill" x="${discL}" y="${top}" width="${Math.max(0, discR - discL)}" height="${plotH}"/>
           <rect x="${discL}" y="${top}" width="${Math.max(0, discR - discL)}" height="${plotH}" fill="url(#learn-discard-hatch)"/>
         </g>
-        <path class="objective-curve-dim" d="${curvePath}" clip-path="url(#learn-clip)" opacity="${lerp(1, 0.28, pWipe)}"/>
+        <line class="bound-tick" x1="${xA}" x2="${xA}" y1="${top}" y2="${bottom}"/>
+        <line class="bound-tick" x1="${xB}" x2="${xB}" y1="${top}" y2="${bottom}"/>
+        <line class="y-guide alpha" x1="${xAlpha}" x2="${left}" y1="${yAlpha}" y2="${yAlpha}" opacity="${pBadge * 0.65}"/>
+        <line class="y-guide beta" x1="${xBeta}" x2="${left}" y1="${yBeta}" y2="${yBeta}" opacity="${pBadge * 0.65}"/>
+        <path class="objective-curve-dim" d="${curvePath}" clip-path="url(#learn-clip)" opacity="${pWipe > 0 ? lerp(0.95, 0.25, pWipe) : 0}"/>
         <path class="objective-curve" d="${curvePath}" clip-path="url(#learn-keep-clip)"/>
         ${axes}
-        <circle class="trial-point alpha" cx="${xAl}" cy="${yAl}" r="5"/>
-        <circle class="trial-point beta" cx="${xBe}" cy="${yBe}" r="5"/>
-        <g opacity="${easeOutCubic(clamp01((progress - 0.65) / 0.35))}">
-          <circle class="miss-dot" cx="${xMiss}" cy="${yMiss}" r="6.5"/>
-          <rect class="miss-pill-bg" x="${Math.min(right - 134, Math.max(left + 4, xMiss - 18))}" y="${Math.max(top + 8, yMiss - 32)}" width="130" height="20" rx="3"/>
-          <text class="miss-pill-text" x="${Math.min(right - 69, Math.max(left + 69, xMiss + 47))}" y="${Math.max(top + 22, yMiss - 18)}" text-anchor="middle">⚠ Missed global min!</text>
+        ${learnYPillMarkup('alpha', pyA, s1.fAlpha, pBadge, left, top, bottom, 2)}
+        ${learnYPillMarkup('beta', pyB, s1.fBeta, pBadge, left, top, bottom, 2)}
+        <circle class="trial-point alpha" cx="${xAlpha}" cy="${yAlpha}" r="5.5" opacity="${keepLeft ? 1 : lerp(1, 0.35, pWipe)}"/>
+        <circle class="trial-point beta" cx="${xBeta}" cy="${yBeta}" r="5.5" opacity="${keepLeft ? lerp(1, 0.35, pWipe) : 1}"/>
+        <circle class="trial-point ${keepLeft ? 'alpha' : 'beta'} winner" cx="${keptX}" cy="${bottom}" r="5.5" opacity="${pReuse}"/>
+        <g opacity="${pBadge}" transform="translate(${badgeX} ${badgeY})">
+          <rect class="badge-bg" x="${-badgeW / 2}" y="0" width="${badgeW}" height="24" rx="3"/>
+          <text class="badge-text" x="0" y="16" text-anchor="middle">${badgeStr}</text>
         </g>
+        ${reuse12 && showElim ? `<g opacity="${pReuse}">
+          <rect class="learn-pill-bg" x="${pillX - 56}" y="${pillY - 12}" width="112" height="22" rx="3"/>
+          <text class="learn-pill-text" x="${pillX}" y="${pillY + 3}" text-anchor="middle">reused as ${keptRole}</text>
+          <path class="learn-callout-arrow" d="M${pillX - calloutDir * 56} ${pillY} Q${keptX + calloutDir * 8} ${pillY} ${keptX + calloutDir * 4} ${bottom - 8}" marker-end="url(#learn-arrow)"/>
+        </g>` : ''}
         <text class="learn-axis-pt" x="${xA}" y="${bottom + 18}" text-anchor="middle">a₀</text>
-        <text class="learn-axis-pt accent-fill" x="${xAl}" y="${bottom + 18}" text-anchor="middle">α</text>
-        <text class="learn-axis-pt beta-fill" x="${xBe}" y="${bottom + 18}" text-anchor="middle">β</text>
+        <text class="learn-axis-pt accent-fill" x="${xAlpha}" y="${bottom + 18}" text-anchor="middle">α</text>
+        <text class="learn-axis-pt beta-fill" x="${xBeta}" y="${bottom + 18}" text-anchor="middle">β</text>
         <text class="learn-axis-pt" x="${xB}" y="${bottom + 18}" text-anchor="middle">b₀</text>`;
-
-      sub.innerHTML = `<div class="learn-legend"><span><i class="legend-solid"></i>f(x)</span><span><i class="legend-keep"></i>Retained</span><span><i class="legend-discard"></i>Discarded</span></div>
-        <p class="learn-caption-bar is-warn">Because f(α) = ${format(fA, 3)} &gt; f(β) = ${format(fB, 3)}, Fibonacci Search discards [0, α] — throwing away the true global minimum at x ≈ ${format(missX, 2)}!</p>`;
-      return;
     }
-
-    svg.setAttribute('aria-label', 'Fibonacci Search Step 3: Compare f(alpha) versus f(beta) and eliminate interval');
-    const s1 = steps[0];
-    if (!s1) {
-      svg.innerHTML = `${defs}${baseBg}<path class="objective-curve" d="${curvePath}" clip-path="url(#learn-clip)"/>${axes}`;
-      sub.innerHTML = `<p class="learn-caption-bar">Starting width ${format(b - a)} already meets tolerance &epsilon; = ${format(tolerance)}.</p>`;
-      return;
-    }
-    const reuse12 = reusedPoint(s1, steps[1]);
-    const keepLeft = s1.decision !== 'right';
-    const correctSide = keepLeft ? 'right' : 'left';
-    const showElim = learnState.quizChoice === correctSide || learnState.quizChoice === 'reveal';
-    const xAlpha = toX(s1.alpha);
-    const xBeta = toX(s1.beta);
-    const yAlpha = toY(s1.fAlpha);
-    const yBeta = toY(s1.fBeta);
-    const pBadge = easeOutCubic(clamp01(progress / 0.35));
-    const pWipe = showElim ? easeInOutCubic(clamp01((progress - 0.25) / 0.45)) : 0;
-    const pReuse = showElim ? easeOutCubic(clamp01((progress - 0.65) / 0.35)) : 0;
-
-    const keepL = keepLeft ? xA : lerp(xA, xAlpha, pWipe);
-    const keepR = keepLeft ? lerp(xB, xBeta, pWipe) : xB;
-    const discL = keepLeft ? xBeta : lerp(xAlpha, xA, pWipe);
-    const discR = keepLeft ? lerp(xBeta, xB, pWipe) : xAlpha;
-
-    const cmp = { left: '<', right: '>', tie: '=' }[s1.decision];
-    const badgeStr = `${format(s1.fAlpha, 4)} ${cmp} ${format(s1.fBeta, 4)}`;
-    const badgeW = Math.max(106, Math.round(badgeStr.length * 7.2 + 20));
-    const badgeX = Math.max(left + badgeW / 2 + 4, Math.min(right - badgeW / 2 - 4, (xAlpha + xBeta) / 2));
-    const badgeY = Math.max(top + 14, Math.min(bottom - 72, Math.min(yAlpha, yBeta) - 42));
-
-    const keptX = keepLeft ? xAlpha : xBeta;
-    const keptRole = keepLeft ? 'new β' : 'new α';
-    const calloutDir = keptX > (left + right) / 2 ? -1 : 1;
-    const pillX = Math.max(left + 62, Math.min(right - 62, keptX + calloutDir * 72));
-    const pillY = bottom - 36;
-
-    const [pyA, pyB] = decollideLearnYPills(yAlpha, yBeta);
-
-    svg.innerHTML = `${defs}
-      <clipPath id="learn-keep-clip"><rect x="${keepL}" y="${top}" width="${Math.max(0, keepR - keepL)}" height="${plotH}"/></clipPath>
-      ${baseBg}
-      <rect class="keep-fill" x="${keepL}" y="${top}" width="${Math.max(0, keepR - keepL)}" height="${plotH}"/>
-      <g opacity="${pWipe > 0 ? 1 : 0}">
-        <rect class="discard-fill" x="${discL}" y="${top}" width="${Math.max(0, discR - discL)}" height="${plotH}"/>
-        <rect x="${discL}" y="${top}" width="${Math.max(0, discR - discL)}" height="${plotH}" fill="url(#learn-discard-hatch)"/>
-      </g>
-      <line class="bound-tick" x1="${xA}" x2="${xA}" y1="${top}" y2="${bottom}"/>
-      <line class="bound-tick" x1="${xB}" x2="${xB}" y1="${top}" y2="${bottom}"/>
-      <line class="y-guide alpha" x1="${xAlpha}" x2="${left}" y1="${yAlpha}" y2="${yAlpha}" opacity="${pBadge * 0.65}"/>
-      <line class="y-guide beta" x1="${xBeta}" x2="${left}" y1="${yBeta}" y2="${yBeta}" opacity="${pBadge * 0.65}"/>
-      <path class="objective-curve-dim" d="${curvePath}" clip-path="url(#learn-clip)" opacity="${pWipe > 0 ? lerp(0.95, 0.25, pWipe) : 0}"/>
-      <path class="objective-curve" d="${curvePath}" clip-path="url(#learn-keep-clip)"/>
-      ${axes}
-      ${learnYPillMarkup('alpha', pyA, s1.fAlpha, pBadge, left, top, bottom, 2)}
-      ${learnYPillMarkup('beta', pyB, s1.fBeta, pBadge, left, top, bottom, 2)}
-      <circle class="trial-point alpha" cx="${xAlpha}" cy="${yAlpha}" r="5.5" opacity="${keepLeft ? 1 : lerp(1, 0.35, pWipe)}"/>
-      <circle class="trial-point beta" cx="${xBeta}" cy="${yBeta}" r="5.5" opacity="${keepLeft ? lerp(1, 0.35, pWipe) : 1}"/>
-      <circle class="trial-point ${keepLeft ? 'alpha' : 'beta'} winner" cx="${keptX}" cy="${bottom}" r="5.5" opacity="${pReuse}"/>
-      <g opacity="${pBadge}" transform="translate(${badgeX} ${badgeY})">
-        <rect class="badge-bg" x="${-badgeW / 2}" y="0" width="${badgeW}" height="24" rx="3"/>
-        <text class="badge-text" x="0" y="16" text-anchor="middle">${badgeStr}</text>
-      </g>
-      ${reuse12 && showElim ? `<g opacity="${pReuse}">
-        <rect class="learn-pill-bg" x="${pillX - 56}" y="${pillY - 12}" width="112" height="22" rx="3"/>
-        <text class="learn-pill-text" x="${pillX}" y="${pillY + 3}" text-anchor="middle">reused as ${keptRole}</text>
-        <path class="learn-callout-arrow" d="M${pillX - calloutDir * 56} ${pillY} Q${keptX + calloutDir * 8} ${pillY} ${keptX + calloutDir * 4} ${bottom - 8}" marker-end="url(#learn-arrow)"/>
-      </g>` : ''}
-      <text class="learn-axis-pt" x="${xA}" y="${bottom + 18}" text-anchor="middle">a₀</text>
-      <text class="learn-axis-pt accent-fill" x="${xAlpha}" y="${bottom + 18}" text-anchor="middle">α</text>
-      <text class="learn-axis-pt beta-fill" x="${xBeta}" y="${bottom + 18}" text-anchor="middle">β</text>
-      <text class="learn-axis-pt" x="${xB}" y="${bottom + 18}" text-anchor="middle">b₀</text>`;
 
     const discText = showElim
       ? (keepLeft
         ? `Eliminate rightmost interval [β, b₀] = [${format(s1.beta)}, ${format(b)}]. Retain ${interval(s1.after)} — only 1 new evaluation needed.`
         : `Eliminate leftmost interval [a₀, α] = [${format(a)}, ${format(s1.alpha)}]. Retain ${interval(s1.after)} — only 1 new evaluation needed.`)
-      : `Compare the y-axis height pills: f(α) = ${format(s1.fAlpha, 3)} vs f(β) = ${format(s1.fBeta, 3)}. Pick which side to discard on the right!`;
-    sub.innerHTML = `<div class="learn-legend"><span><i class="legend-solid"></i>f(x)</span><span><i class="legend-keep"></i>Retained</span><span><i class="legend-discard"></i>Discarded</span></div>
-      <p class="learn-caption-bar">${discText}</p>`;
+      : `Compare f(α) and f(β) in Step 1 above: f(α) = ${format(s1.fAlpha, 3)} vs f(β) = ${format(s1.fBeta, 3)}. Pick which side to discard on the right!`;
+    sub.innerHTML = `<p class="learn-caption-bar">${discText}</p>`;
   } else {
     // Step 4: ε₁ Collision Playground OR Convergence Shrink
     if (isEpsZoom) {
-      const bBefore = { a: activeA, b: activeB };
-      const zA = xA;
-      const zB = xB;
-      const zMid = (zA + zB) / 2;
-      const pAnim = easeInOutCubic(progress);
       const isSplit = learnState.epsDemoMode === 'split';
-      svg.setAttribute('aria-label', isSplit
-        ? `Fibonacci Search Step 4: Final iteration split by epsilon-1 = ${format(perturbation)}`
-        : 'Fibonacci Search Step 4: Final iteration collision when epsilon-1 = 0');
-      const targetL = isSplit ? toX(bBefore.a + (0.5 - perturbation) * (bBefore.b - bBefore.a)) : zMid;
-      const targetR = isSplit ? toX(bBefore.b - (0.5 - perturbation) * (bBefore.b - bBefore.a)) : zMid;
-      const curAlX = lerp(zMid, targetL, pAnim);
-      const curBeX = lerp(zMid, targetR, pAnim);
-      const curAlVal = bBefore.a + (isSplit ? (0.5 - perturbation) * pAnim + 0.5 * (1 - pAnim) : 0.5) * (bBefore.b - bBefore.a);
-      const curBeVal = bBefore.b - (isSplit ? (0.5 - perturbation) * pAnim + 0.5 * (1 - pAnim) : 0.5) * (bBefore.b - bBefore.a);
-      const curAlRaw = safeLearnEval(activeEval, curAlVal, NaN);
-      const curBeRaw = safeLearnEval(activeEval, curBeVal, NaN);
-      const curAlY = Number.isFinite(curAlRaw) ? Math.max(top + 8, Math.min(bottom - 8, toY(curAlRaw))) : (top + bottom) / 2;
-      const curBeY = Number.isFinite(curBeRaw) ? Math.max(top + 8, Math.min(bottom - 8, toY(curBeRaw))) : (top + bottom) / 2;
+      if (showSvg) {
+        const bBefore = { a: activeA, b: activeB };
+        const zA = xA;
+        const zB = xB;
+        const zMid = (zA + zB) / 2;
+        const pAnim = easeInOutCubic(progress);
+        svg.setAttribute('aria-label', isSplit
+          ? `Fibonacci Search Step 4: Final iteration split by epsilon-1 = ${format(perturbation)}`
+          : 'Fibonacci Search Step 4: Final iteration collision when epsilon-1 = 0');
+        const targetL = isSplit ? toX(bBefore.a + (0.5 - perturbation) * (bBefore.b - bBefore.a)) : zMid;
+        const targetR = isSplit ? toX(bBefore.b - (0.5 - perturbation) * (bBefore.b - bBefore.a)) : zMid;
+        const curAlX = lerp(zMid, targetL, pAnim);
+        const curBeX = lerp(zMid, targetR, pAnim);
+        const curAlVal = bBefore.a + (isSplit ? (0.5 - perturbation) * pAnim + 0.5 * (1 - pAnim) : 0.5) * (bBefore.b - bBefore.a);
+        const curBeVal = bBefore.b - (isSplit ? (0.5 - perturbation) * pAnim + 0.5 * (1 - pAnim) : 0.5) * (bBefore.b - bBefore.a);
+        const curAlRaw = safeLearnEval(activeEval, curAlVal, NaN);
+        const curBeRaw = safeLearnEval(activeEval, curBeVal, NaN);
+        const curAlY = Number.isFinite(curAlRaw) ? Math.max(top + 8, Math.min(bottom - 8, toY(curAlRaw))) : (top + bottom) / 2;
+        const curBeY = Number.isFinite(curBeRaw) ? Math.max(top + 8, Math.min(bottom - 8, toY(curBeRaw))) : (top + bottom) / 2;
 
-      svg.innerHTML = `${defs}${baseBg}
-        <rect class="keep-fill" x="${zA}" y="${top}" width="${Math.max(0, zB - zA)}" height="${plotH}"/>
-        <line class="bound-tick" x1="${zA}" x2="${zA}" y1="${top}" y2="${bottom}"/>
-        <line class="bound-tick" x1="${zB}" x2="${zB}" y1="${top}" y2="${bottom}"/>
-        <line class="eps-mid" x1="${zMid}" x2="${zMid}" y1="${top + 22}" y2="${bottom}"/>
-        <path class="objective-curve" d="${curvePath}" clip-path="url(#learn-clip)"/>
-        ${axes}
-        <line class="guide alpha" x1="${curAlX}" x2="${curAlX}" y1="${curAlY}" y2="${bottom}"/>
-        <line class="guide beta" x1="${curBeX}" x2="${curBeX}" y1="${curBeY}" y2="${bottom}"/>
-        <circle class="trial-point alpha" cx="${curAlX}" cy="${curAlY}" r="6"/>
-        <circle class="trial-point beta" cx="${curBeX}" cy="${curBeY}" r="6"/>
-        <g transform="translate(${zMid} ${top + 14})">
-          <rect class="${isSplit ? 'learn-pill-bg' : 'miss-pill-bg'}" x="-96" y="0" width="192" height="22" rx="3"/>
-          <text class="${isSplit ? 'learn-pill-text' : 'miss-pill-text'}" x="0" y="15" text-anchor="middle">${isSplit ? `Split by ±ε₁ = ${format(perturbation)} (distinct!)` : '⚠ αₙ = βₙ coincide at midpoint 1/2!'}</text>
-        </g>
-        <text class="learn-axis-pt" x="${zA}" y="${bottom + 18}" text-anchor="middle">a = ${format(bBefore.a)}</text>
-        <text class="learn-axis-pt" x="${zB}" y="${bottom + 18}" text-anchor="middle">b = ${format(bBefore.b)}</text>
-        <text class="learn-axis-pt accent-fill" x="${curAlX - (isSplit ? 6 : 12)}" y="${bottom + 18}" text-anchor="end">αₙ</text>
-        <text class="learn-axis-pt beta-fill" x="${curBeX + (isSplit ? 6 : 12)}" y="${bottom + 18}" text-anchor="start">βₙ</text>`;
+        svg.innerHTML = `${defs}${baseBg}
+          <rect class="keep-fill" x="${zA}" y="${top}" width="${Math.max(0, zB - zA)}" height="${plotH}"/>
+          <line class="bound-tick" x1="${zA}" x2="${zA}" y1="${top}" y2="${bottom}"/>
+          <line class="bound-tick" x1="${zB}" x2="${zB}" y1="${top}" y2="${bottom}"/>
+          <line class="eps-mid" x1="${zMid}" x2="${zMid}" y1="${top + 22}" y2="${bottom}"/>
+          <path class="objective-curve" d="${curvePath}" clip-path="url(#learn-clip)"/>
+          ${axes}
+          <line class="guide alpha" x1="${curAlX}" x2="${curAlX}" y1="${curAlY}" y2="${bottom}"/>
+          <line class="guide beta" x1="${curBeX}" x2="${curBeX}" y1="${curBeY}" y2="${bottom}"/>
+          <circle class="trial-point alpha" cx="${curAlX}" cy="${curAlY}" r="6"/>
+          <circle class="trial-point beta" cx="${curBeX}" cy="${curBeY}" r="6"/>
+          <g transform="translate(${zMid} ${top + 14})">
+            <rect class="${isSplit ? 'learn-pill-bg' : 'miss-pill-bg'}" x="-96" y="0" width="192" height="22" rx="3"/>
+            <text class="${isSplit ? 'learn-pill-text' : 'miss-pill-text'}" x="0" y="15" text-anchor="middle">${isSplit ? `Split by ±ε₁ = ${format(perturbation)} (distinct!)` : '⚠ αₙ = βₙ coincide at midpoint 1/2!'}</text>
+          </g>
+          <text class="learn-axis-pt" x="${zA}" y="${bottom + 18}" text-anchor="middle">a = ${format(bBefore.a)}</text>
+          <text class="learn-axis-pt" x="${zB}" y="${bottom + 18}" text-anchor="middle">b = ${format(bBefore.b)}</text>
+          <text class="learn-axis-pt accent-fill" x="${curAlX - (isSplit ? 6 : 12)}" y="${bottom + 18}" text-anchor="end">αₙ</text>
+          <text class="learn-axis-pt beta-fill" x="${curBeX + (isSplit ? 6 : 12)}" y="${bottom + 18}" text-anchor="start">βₙ</text>`;
+      }
 
       sub.innerHTML = `<p class="learn-caption-bar${isSplit ? '' : ' is-warn'}">${isSplit
         ? `Using p<sub>N</sub> = 1/2 − ε<sub>1</sub> = ${format(0.5 - perturbation, 3)} pushes α<sub>N</sub> and β<sub>N</sub> apart symmetrically by ε<sub>1</sub> so we can compare f(α<sub>N</sub>) and f(β<sub>N</sub>)!`
         : `With ε<sub>1</sub> = 0, p<sub>N</sub> = 1 − F<sub>1</sub>/F<sub>2</sub> = 1/2 puts α<sub>N</sub> and β<sub>N</sub> on the exact same point — you cannot compare two identical points!`}</p>`;
     } else {
-      svg.setAttribute('aria-label', `Fibonacci Search Step 4: Bracket convergence to final width ${format(finalWidth, 4)}`);
       const pShrink = easeInOutCubic(clamp01(progress / 0.68));
-      const pFinal = easeOutCubic(clamp01((progress - 0.65) / 0.35));
       const curLVal = lerp(a, finalInterval.a, pShrink);
       const curRVal = lerp(b, finalInterval.b, pShrink);
-      const xCurL = toX(curLVal);
-      const xCurR = toX(curRVal);
-
       const mid = finalInterval.a + (finalInterval.b - finalInterval.a) / 2;
-      const xStar = toX(mid);
-      const yStarVal = safeLearnEval(activeEval, mid, NaN);
-      const yStar = Number.isFinite(yStarVal) ? Math.max(top + 22, Math.min(bottom - 18, toY(yStarVal))) : (top + bottom) / 2;
 
-      const pillLeft = xStar > (left + right) / 2;
-      const pillX = pillLeft ? Math.max(left + 74, xStar - 92) : Math.min(right - 74, xStar + 92);
-      const pillY = Math.max(top + 26, Math.min(bottom - 42, yStar - 14));
+      if (showSvg) {
+        svg.setAttribute('aria-label', `Fibonacci Search Step 4: Bracket convergence to final width ${format(finalWidth, 4)}`);
+        const pFinal = easeOutCubic(clamp01((progress - 0.65) / 0.35));
+        const xCurL = toX(curLVal);
+        const xCurR = toX(curRVal);
 
-      const braceY = bottom + 24;
-      const wBrace = xCurR - xCurL > 14
-        ? `M${xCurL} ${braceY - 4} Q${xCurL} ${braceY} ${xCurL + 4} ${braceY} H${(xCurL + xCurR) / 2 - 4} Q${(xCurL + xCurR) / 2} ${braceY} ${(xCurL + xCurR) / 2} ${braceY + 4} Q${(xCurL + xCurR) / 2} ${braceY} ${(xCurL + xCurR) / 2 + 4} ${braceY} H${xCurR - 4} Q${xCurR} ${braceY} ${xCurR} ${braceY - 4}`
-        : `M${xCurL} ${braceY}H${xCurR}`;
+        const xStar = toX(mid);
+        const yStarVal = safeLearnEval(activeEval, mid, NaN);
+        const yStar = Number.isFinite(yStarVal) ? Math.max(top + 22, Math.min(bottom - 18, toY(yStarVal))) : (top + bottom) / 2;
 
-      // De-collide live numeric a/b axis labels when bracket narrows
-      const aLabelX = xCurL - 4;
-      const bLabelX = xCurR + 4;
-      const aTooLeft = aLabelX < left + 46;
-      const aPosX = aTooLeft ? left : aLabelX;
-      const aAnchor = aTooLeft ? 'start' : 'end';
-      const bPosX = aTooLeft ? Math.max(bLabelX, left + 76) : Math.min(right - 46, bLabelX);
+        const pillLeft = xStar > (left + right) / 2;
+        const pillX = pillLeft ? Math.max(left + 74, xStar - 92) : Math.min(right - 74, xStar + 92);
+        const pillY = Math.max(top + 26, Math.min(bottom - 42, yStar - 14));
 
-      svg.innerHTML = `${defs}
-        <clipPath id="learn-keep-clip"><rect x="${xCurL}" y="${top}" width="${Math.max(0, xCurR - xCurL)}" height="${plotH}"/></clipPath>
-        ${baseBg}
-        <g opacity="${pShrink > 0 ? 1 : 0}">
-          <rect class="discard-fill" x="${left}" y="${top}" width="${Math.max(0, xCurL - left)}" height="${plotH}"/>
-          <rect x="${left}" y="${top}" width="${Math.max(0, xCurL - left)}" height="${plotH}" fill="url(#learn-discard-hatch)"/>
-          <rect class="discard-fill" x="${xCurR}" y="${top}" width="${Math.max(0, right - xCurR)}" height="${plotH}"/>
-          <rect x="${xCurR}" y="${top}" width="${Math.max(0, right - xCurR)}" height="${plotH}" fill="url(#learn-discard-hatch)"/>
-        </g>
-        <rect class="keep-fill" x="${xCurL}" y="${top}" width="${Math.max(0, xCurR - xCurL)}" height="${plotH}"/>
-        <line class="bound-tick" x1="${xCurL}" x2="${xCurL}" y1="${top}" y2="${bottom}"/>
-        <line class="bound-tick" x1="${xCurR}" x2="${xCurR}" y1="${top}" y2="${bottom}"/>
-        <path class="objective-curve-dim" d="${curvePath}" clip-path="url(#learn-clip)" opacity="${lerp(1, 0.25, pShrink)}"/>
-        <path class="objective-curve" d="${curvePath}" clip-path="url(#learn-keep-clip)"/>
-        ${axes}
-        <g opacity="${pFinal}">
-          <circle class="learn-star-halo" cx="${xStar}" cy="${yStar}" r="${lerp(6, 15, pFinal)}"/>
-          <circle class="learn-star-dot" cx="${xStar}" cy="${yStar}" r="6"/>
-          <rect class="learn-pill-bg" x="${pillX - 80}" y="${pillY - 12}" width="160" height="24" rx="3"/>
-          <text class="learn-pill-text" x="${pillX}" y="${pillY + 4}" text-anchor="middle">Midpoint estimate: ${format(mid, 4)}</text>
-          <path class="learn-callout-arrow" d="M${pillLeft ? pillX + 80 : pillX - 80} ${pillY} Q${((pillLeft ? pillX + 80 : pillX - 80) + xStar) / 2} ${pillY} ${xStar + (pillLeft ? -9 : 9)} ${yStar}" marker-end="url(#learn-arrow)"/>
-          <path class="ratio-brace" d="${wBrace}"/>
-          <text class="learn-axis-pt" x="${(xCurL + xCurR) / 2}" y="${braceY + 14}" text-anchor="middle">width ≤ ε (${format(finalWidth, 3)})</text>
-        </g>
-        <text class="learn-axis-pt" x="${aPosX}" y="${bottom + 15}" text-anchor="${aAnchor}">a = ${format(curLVal, 3)}</text>
-        <text class="learn-axis-pt" x="${bPosX}" y="${bottom + 15}" text-anchor="start">b = ${format(curRVal, 3)}</text>`;
+        const braceY = bottom + 24;
+        const wBrace = xCurR - xCurL > 14
+          ? `M${xCurL} ${braceY - 4} Q${xCurL} ${braceY} ${xCurL + 4} ${braceY} H${(xCurL + xCurR) / 2 - 4} Q${(xCurL + xCurR) / 2} ${braceY} ${(xCurL + xCurR) / 2} ${braceY + 4} Q${(xCurL + xCurR) / 2} ${braceY} ${(xCurL + xCurR) / 2 + 4} ${braceY} H${xCurR - 4} Q${xCurR} ${braceY} ${xCurR} ${braceY - 4}`
+          : `M${xCurL} ${braceY}H${xCurR}`;
 
-      // Real shrinking bracket widths: [b_0 - a_0, w_1, w_2, ..., w_N (Stop)]
+        const aLabelX = xCurL - 4;
+        const bLabelX = xCurR + 4;
+        const aTooLeft = aLabelX < left + 46;
+        const aPosX = aTooLeft ? left : aLabelX;
+        const aAnchor = aTooLeft ? 'start' : 'end';
+        const bPosX = aTooLeft ? Math.max(bLabelX, left + 76) : Math.min(right - 46, bLabelX);
+
+        svg.innerHTML = `${defs}
+          <clipPath id="learn-keep-clip"><rect x="${xCurL}" y="${top}" width="${Math.max(0, xCurR - xCurL)}" height="${plotH}"/></clipPath>
+          ${baseBg}
+          <g opacity="${pShrink > 0 ? 1 : 0}">
+            <rect class="discard-fill" x="${left}" y="${top}" width="${Math.max(0, xCurL - left)}" height="${plotH}"/>
+            <rect x="${left}" y="${top}" width="${Math.max(0, xCurL - left)}" height="${plotH}" fill="url(#learn-discard-hatch)"/>
+            <rect class="discard-fill" x="${xCurR}" y="${top}" width="${Math.max(0, right - xCurR)}" height="${plotH}"/>
+            <rect x="${xCurR}" y="${top}" width="${Math.max(0, right - xCurR)}" height="${plotH}" fill="url(#learn-discard-hatch)"/>
+          </g>
+          <rect class="keep-fill" x="${xCurL}" y="${top}" width="${Math.max(0, xCurR - xCurL)}" height="${plotH}"/>
+          <line class="bound-tick" x1="${xCurL}" x2="${xCurL}" y1="${top}" y2="${bottom}"/>
+          <line class="bound-tick" x1="${xCurR}" x2="${xCurR}" y1="${top}" y2="${bottom}"/>
+          <path class="objective-curve-dim" d="${curvePath}" clip-path="url(#learn-clip)" opacity="${lerp(1, 0.25, pShrink)}"/>
+          <path class="objective-curve" d="${curvePath}" clip-path="url(#learn-keep-clip)"/>
+          ${axes}
+          <g opacity="${pFinal}">
+            <circle class="learn-star-halo" cx="${xStar}" cy="${yStar}" r="${lerp(6, 15, pFinal)}"/>
+            <circle class="learn-star-dot" cx="${xStar}" cy="${yStar}" r="6"/>
+            <rect class="learn-pill-bg" x="${pillX - 80}" y="${pillY - 12}" width="160" height="24" rx="3"/>
+            <text class="learn-pill-text" x="${pillX}" y="${pillY + 4}" text-anchor="middle">Midpoint estimate: ${format(mid, 4)}</text>
+            <path class="learn-callout-arrow" d="M${pillLeft ? pillX + 80 : pillX - 80} ${pillY} Q${((pillLeft ? pillX + 80 : pillX - 80) + xStar) / 2} ${pillY} ${xStar + (pillLeft ? -9 : 9)} ${yStar}" marker-end="url(#learn-arrow)"/>
+            <path class="ratio-brace" d="${wBrace}"/>
+            <text class="learn-axis-pt" x="${(xCurL + xCurR) / 2}" y="${braceY + 14}" text-anchor="middle">width ≤ ε (${format(finalWidth, 3)})</text>
+          </g>
+          <text class="learn-axis-pt" x="${aPosX}" y="${bottom + 15}" text-anchor="${aAnchor}">a = ${format(curLVal, 3)}</text>
+          <text class="learn-axis-pt" x="${bPosX}" y="${bottom + 15}" text-anchor="start">b = ${format(curRVal, 3)}</text>`;
+      }
+
       const widths = [b - a, ...steps.map(s => s.width)].slice(0, 8);
       const activeCount = Math.max(1, Math.ceil(widths.length * clamp01(progress * 1.1)));
       const reached = progress >= 0.78;
       const capHtml = reached
         ? `<p class="learn-caption-bar is-ok">Tolerance reached. Width ${format(finalWidth, 4)} &le; &epsilon; (${format(tolerance)}). Midpoint estimate: ${format(mid, 4)} &middot; Reduction factor ${N === 0 ? '1 (N = 0)' : `(1 + 2&epsilon;<sub>1</sub>)/F<sub>${N + 1}</sub>`}.</p>`
         : `<p class="learn-caption-bar">Shrinking bracket: width = ${format(curRVal - curLVal, 4)} &rarr; target &le; &epsilon; (${format(tolerance)})&hellip;</p>`;
-      sub.innerHTML = `<div class="learn-legend"><span><i class="legend-solid"></i>f(x)</span><span><i class="legend-keep"></i>Retained</span><span><i class="legend-discard"></i>Discarded</span></div>
-        <div class="learn-telescope">${widths.map((val, i) => {
+      sub.innerHTML = `<div class="learn-telescope">${widths.map((val, i) => {
           const isLast = i === widths.length - 1;
           const lit = i < activeCount;
           return `<div class="tele-seg${isLast ? ' is-stop' : ''}${lit ? ' is-lit' : ''}">${format(val, 3)}${isLast ? ' (STOP)' : ''}</div>`;
@@ -997,6 +932,330 @@ function paintLearnFrame() {
       }
     }
   }
+}
+
+let fibLcbKey = '';
+let fibLcbTeleStage = -1;
+let fibLcbCoachLines = [];
+
+function renderFibLearnCalcBoard() {
+  const board = element('learn-calc-board');
+  const split = element('learn-stage-split');
+  const sw = element('learn-view-switch');
+  if (!board || !learnState.result) return;
+
+  const isSheet = learnState.step === 4;
+  if (split) split.classList.toggle('is-ref-sheet', isSheet);
+  if (sw) sw.hidden = isSheet;
+  if (isSheet) {
+    if (fibLcbKey !== 'sheet') {
+      fibLcbKey = 'sheet';
+      fibLcbCoachLines = [];
+      board.innerHTML = '';
+    }
+    return;
+  }
+
+  const { result, a, b, tolerance, perturbation, progress, step: idx, chainK, epsDemoMode, quizChoice, nonUnimodal } = learnState;
+  const { plan, steps, finalInterval, finalWidth } = result;
+  const N = plan.count;
+  const p = progress;
+  const stateKey = `fib:${idx}:${a}:${b}:${tolerance}:${perturbation}:${chainK}:${N}:${epsDemoMode}:${quizChoice ?? 'none'}:${nonUnimodal ? 1 : 0}`;
+
+  if (fibLcbKey !== stateKey) {
+    fibLcbKey = stateKey;
+    fibLcbTeleStage = -1;
+
+    let bodyHtml = '';
+    let pillLabels = [];
+    let coachLines = [];
+
+    if (idx === 0) {
+      const fTarget = plan.fib[N + 1] ?? 1;
+      const width0 = b - a;
+      const factor = 1 + 2 * perturbation;
+      const threshold = (width0 * factor) / tolerance;
+      const fibCount = Math.max(1, plan.fib.length);
+      const chipsHtml = plan.fib.map((v, i) => {
+        const at = (0.56 + (i / fibCount) * 0.24).toFixed(3);
+        const sumHint = i >= 2 ? `${plan.fib[i - 2]}+${plan.fib[i - 1]}` : 'init';
+        return `<span class="lcb-fib-chip" data-chip-at="${at}" data-chip-target="${i === N + 1 ? '1' : '0'}"><small>F<sub>${i}</sub> (${sumHint})</small><strong>${v}</strong></span>`;
+      }).join('');
+      pillLabels = ['1. Measure', '2. Target Bound', '3. Build Fₙ', '4. Lock N'];
+      coachLines = [
+        `Start by measuring the initial span (b₀ − a₀ = ${format(width0, 3)}) and the final-step factor (1 + 2ε₁).`,
+        `Every intermediate Fibonacci term cancels in the telescoping product, leaving F<sub>N+1</sub> &ge; ${format(threshold, 3)}.`,
+        `Walk up F₀, F₁, F₂… by adding the previous two terms until you first reach or exceed ${format(threshold, 3)}.`,
+        `Locked! F<sub>${N + 1}</sub> = ${fTarget} guarantees N = ${N} iteration${N === 1 ? '' : 's'} will hit tolerance ε = ${format(tolerance, 3)}.`,
+      ];
+      bodyHtml = `
+        <div id="lcb-tele-slot">${buildTelescopingHtml(N, perturbation, p)}</div>
+        <div class="lcb-step" data-lcb-jump="0" tabindex="0" data-lcb-on="0.04" data-lcb-hot="0.32" data-lcb-seek="0.31">
+          <span class="lcb-tag">Step 1 · Measure Initial Interval &amp; Final Split Factor</span>
+          <div class="lcb-math lcb-eq-row">
+            <span class="lcb-eq-clause">b<sub>0</sub> &minus; a<sub>0</sub> <span class="lcb-part" data-part-at="0.09">= ${format(b, 4)} &minus; ${format(a, 4)}</span> <span class="lcb-part" data-part-at="0.14">= ${lcbNum(width0, 0.14, 0.25, 4)}</span></span>
+            <span class="lcb-eq-clause lcb-part" data-part-at="0.18">1 + 2&epsilon;<sub>1</sub> = 1 + 2(${format(perturbation, 4)}) = ${lcbNum(factor, 0.20, 0.30, 4, 1)}</span>
+          </div>
+          <div class="lcb-note">Why (1 + 2ε₁)? Because on the final step p<sub>N</sub> = ½ − ε₁ leaves a slightly wider bracket than an exact half.</div>
+        </div>
+        <div class="lcb-step" data-lcb-jump="1" tabindex="0" data-lcb-on="0.32" data-lcb-hot="0.56" data-lcb-seek="0.55">
+          <span class="lcb-tag">Step 2 · Solve Target Fibonacci Lower Bound</span>
+          <div class="lcb-math">
+            F<sub>N+1</sub> &ge; ${learnFractionHtml(`(b<sub>0</sub> &minus; a<sub>0</sub>)(1 + 2&epsilon;<sub>1</sub>)`, '&epsilon;')}
+            <span class="lcb-part" data-part-at="0.37">= ${learnFractionHtml(`(${format(width0, 4)})(${format(factor, 4)})`, format(tolerance, 4))}</span>
+            <span class="lcb-part" data-part-at="0.42">= ${lcbNum(threshold, 0.42, 0.54, 4)}</span>
+          </div>
+          <div class="lcb-note">Every intermediate Fibonacci number cancels in the telescoping product above — leaving only F<sub>N+1</sub>!</div>
+        </div>
+        <div class="lcb-step" data-lcb-jump="2" tabindex="0" data-lcb-on="0.55" data-lcb-hot="0.83" data-lcb-seek="0.82">
+          <span class="lcb-tag">Step 3 · Build <span class="math-sym">F<sub>n</sub> = F<sub>n&minus;1</sub> + F<sub>n&minus;2</sub></span> Until Reaching ${format(threshold, 4)}</span>
+          <div class="lcb-fib-chain">${chipsHtml}</div>
+        </div>
+        <div class="lcb-step is-ok" data-lcb-jump="3" tabindex="0" data-lcb-on="0.83" data-lcb-hot="2" data-lcb-seek="1">
+          <span class="lcb-tag">Step 4 · Lock Planned Iterations (<span class="math-sym">N</span>)</span>
+          <div class="lcb-math">First term &ge; ${format(threshold, 4)} is <strong>F<sub>${N + 1}</sub> = ${lcbNum(fTarget, 0.84, 0.94, 0)}</strong> &nbsp;&rArr;&nbsp; <strong>N = ${lcbNum(N, 0.86, 0.96, 0)} iteration${N === 1 ? '' : 's'}</strong></div>
+        </div>`;
+    } else if (idx === 1) {
+      if (!steps.length) {
+        pillLabels = ['1. Converged'];
+        coachLines = ['Your starting bracket is already narrower than ε — lower ε in Step 1 to watch Fibonacci ratios in action!'];
+        bodyHtml = `<div class="lcb-step is-ok" data-lcb-jump="0" tabindex="0" data-lcb-on="0" data-lcb-hot="2" data-lcb-seek="1"><span class="lcb-tag">Already Converged</span><div class="lcb-math">Width ${format(b - a, 4)} &le; &epsilon; (${format(tolerance, 4)}), so N = 0.</div></div>`;
+      } else {
+        const k = Math.min(Math.max(1, chainK), steps.length);
+        const sk = steps[k - 1];
+        const prevSk = steps[k - 2];
+        const nextSk = steps[k];
+        const reuseIn = reusedPoint(prevSk, sk);
+        const reuseOut = reusedPoint(sk, nextSk);
+        const j = N - k + 2;
+        const wCur = sk.before.b - sk.before.a;
+        const ratioFormula = sk.final
+          ? `p<sub>${k}</sub> = ${learnFractionHtml('1', '2')} &minus; &epsilon;<sub>1</sub> <span class="lcb-part" data-part-at="0.12">= 0.5 &minus; ${format(perturbation, 4)}</span> <span class="lcb-part" data-part-at="0.18">= ${lcbNum(sk.ratio, 0.18, 0.30, 5, 0.5)}</span>`
+          : `p<sub>${k}</sub> = 1 &minus; ${learnFractionHtml(`F<sub>${j - 1}</sub>`, `F<sub>${j}</sub>`)} <span class="lcb-part" data-part-at="0.12">= 1 &minus; ${learnFractionHtml(plan.fib[j - 1], plan.fib[j])}</span> <span class="lcb-part" data-part-at="0.18">= ${lcbNum(sk.ratio, 0.18, 0.30, 5)}</span>`;
+        pillLabels = [`1. Ratio p${toSubscript(k)}`, `2. Place α${toSubscript(k)}`, `3. Place β${toSubscript(k)}`, '4. Reuse'];
+        coachLines = [
+          sk.final
+            ? `Final step k = ${k}: subtract ε₁ from 1/2 so α and β stay separated instead of colliding.`
+            : `We walk backwards through consecutive Fibonacci ratios (F${toSubscript(j - 1)}/F${toSubscript(j)}) so each kept bracket nests cleanly.`,
+          `Place α${toSubscript(k)} inward from the left endpoint by fraction p${toSubscript(k)} = ${format(sk.ratio, 4)}.`,
+          `Place β${toSubscript(k)} symmetrically inward from the right endpoint by the same fraction p${toSubscript(k)}.`,
+          reuseOut
+            ? `Magic of Fibonacci ratios: x = ${format(reuseOut.value, 4)} automatically becomes ${reuseOut.to === 'alpha' ? 'α' : 'β'} in Iteration ${k + 1} — zero extra f(x) call!`
+            : `Iteration ${k} is the final ε₁ split — comparing f(α) and f(β) finishes the search!`,
+        ];
+        bodyHtml = `
+          <div class="lcb-step" data-lcb-jump="0" tabindex="0" data-lcb-on="0.05" data-lcb-hot="0.33" data-lcb-seek="0.32">
+            <span class="lcb-tag">Step 1 · Compute Iteration ${k} Ratio (<span class="math-sym">p<sub>${k}</sub></span>)</span>
+            <div class="lcb-math">${ratioFormula}</div>
+            <div class="lcb-note">We step backwards through the Fibonacci ratios so the kept bracket matches the next Fibonacci fraction.</div>
+          </div>
+          <div class="lcb-step" data-lcb-jump="1" tabindex="0" data-lcb-on="0.33" data-lcb-hot="0.58" data-lcb-seek="0.57">
+            <span class="lcb-tag">Step 2 · Place Left Trial Point <span class="math-sym">&alpha;<sub>${k}</sub></span></span>
+            <div class="lcb-math">&alpha;<sub>${k}</sub> = a<sub>${k}</sub> + p<sub>${k}</sub>(b<sub>${k}</sub> &minus; a<sub>${k}</sub>) <span class="lcb-part" data-part-at="0.39">= ${format(sk.before.a, 4)} + ${format(sk.ratio, 4)}(${format(wCur, 4)})</span> <span class="lcb-part" data-part-at="0.45">= ${lcbNum(sk.alpha, 0.45, 0.57, 5, sk.before.a)}</span>${reuseIn?.to === 'alpha' ? ' <span class="reuse-chip">↻ reused</span>' : ''}</div>
+          </div>
+          <div class="lcb-step" data-lcb-jump="2" tabindex="0" data-lcb-on="0.58" data-lcb-hot="0.83" data-lcb-seek="0.82">
+            <span class="lcb-tag">Step 3 · Place Right Trial Point <span class="math-sym">&beta;<sub>${k}</sub></span></span>
+            <div class="lcb-math">&beta;<sub>${k}</sub> = b<sub>${k}</sub> &minus; p<sub>${k}</sub>(b<sub>${k}</sub> &minus; a<sub>${k}</sub>) <span class="lcb-part" data-part-at="0.64">= ${format(sk.before.b, 4)} &minus; ${format(sk.ratio, 4)}(${format(wCur, 4)})</span> <span class="lcb-part" data-part-at="0.70">= ${lcbNum(sk.beta, 0.70, 0.82, 5, sk.before.b)}</span>${reuseIn?.to === 'beta' ? ' <span class="reuse-chip">↻ reused</span>' : ''}</div>
+          </div>
+          <div class="lcb-step is-ok" data-lcb-jump="3" tabindex="0" data-lcb-on="0.83" data-lcb-hot="2" data-lcb-seek="1">
+            <span class="lcb-tag">Step 4 · Why One Trial Point Reuses Automatically</span>
+            <div class="lcb-note">${reuseOut ? `<strong>x = ${lcbNum(reuseOut.value, 0.85, 0.96, 5)}</strong> lands on the exact ${reuseOut.to === 'alpha' ? 'α' : 'β'} of Iteration ${k + 1} — so you only evaluate f(x) ONCE per iteration!` : `Final iteration k = ${k} uses ε₁ split so α and β stay distinct.`}</div>
+          </div>`;
+      }
+    } else if (idx === 2) {
+      if (nonUnimodal) {
+        const nuAlpha = 0.75;
+        const nuBeta = 1.25;
+        const fA = safeLearnEval(NON_UNIMODAL_FN, nuAlpha, 0);
+        const fB = safeLearnEval(NON_UNIMODAL_FN, nuBeta, 0);
+        const fGlobal = safeLearnEval(NON_UNIMODAL_FN, 0.28, -1.25);
+        pillLabels = ['1. Evaluate', '2. Mislead', '3. Global Min Lost'];
+        coachLines = [
+          'On this 2-valley curve, both α = 0.75 and β = 1.25 miss the narrow deep valley near x ≈ 0.28.',
+          `Because f(α) = ${format(fA, 3)} > f(β) = ${format(fB, 3)}, the elimination rule assumes the left side is worse.`,
+          'Unimodality is essential! Without a single valley, discarding [0, 0.75] throws away the true global minimum at x ≈ 0.28.',
+        ];
+        bodyHtml = `
+          <div class="lcb-step" data-lcb-jump="0" tabindex="0" data-lcb-on="0.05" data-lcb-hot="0.38" data-lcb-seek="0.37">
+            <span class="lcb-tag">Step 1 · Evaluate 2-Valley Curve at <span class="math-sym">&alpha;</span> &amp; <span class="math-sym">&beta;</span></span>
+            <div class="lcb-math">f(&alpha;) = f(0.75) <span class="lcb-part" data-part-at="0.14">= ${lcbNum(fA, 0.14, 0.26, 4)}</span></div>
+            <div class="lcb-math">f(&beta;) = f(1.25) <span class="lcb-part" data-part-at="0.24">= ${lcbNum(fB, 0.24, 0.36, 4)}</span></div>
+          </div>
+          <div class="lcb-step" data-lcb-jump="1" tabindex="0" data-lcb-on="0.38" data-lcb-hot="0.70" data-lcb-seek="0.69">
+            <span class="lcb-tag">Step 2 · Compare <span class="math-sym">f(&alpha;) &gt; f(&beta;)</span></span>
+            <div class="lcb-math">${lcbNum(fA, 0.40, 0.52, 4)} &nbsp;<strong>&gt;</strong>&nbsp; ${lcbNum(fB, 0.46, 0.58, 4)}</div>
+            <div class="lcb-note">Because f(α) &gt; f(β), Fibonacci Search assumes the minimum cannot lie in [0, α] and discards the left wing.</div>
+          </div>
+          <div class="lcb-step" data-lcb-jump="2" tabindex="0" data-lcb-on="0.70" data-lcb-hot="2" data-lcb-seek="1">
+            <span class="lcb-tag">Step 3 · Deeper Global Min at <span class="math-sym">x &approx; 0.28</span> Discarded!</span>
+            <div class="lcb-math">Discarded [0, 0.75] contains <strong>f(0.28) = ${lcbNum(fGlobal, 0.74, 0.92, 4)}</strong> &lt; f(&beta;)!</div>
+            <div class="lcb-note">Because unimodality fails (two valleys exist), discarding [0, α] permanently loses the true global minimum.</div>
+          </div>`;
+      } else {
+        const sk = steps[0];
+        if (sk) {
+          const cmp = sk.fAlpha < sk.fBeta ? '&lt;' : sk.fAlpha > sk.fBeta ? '&gt;' : '=';
+          const keepLeft = sk.decision !== 'right';
+          const unlocked = quizChoice !== null;
+          pillLabels = unlocked ? ['1. Evaluate', '2. Compare', '3. Eliminate'] : ['1. Evaluate', '2. Compare'];
+          coachLines = unlocked
+            ? [
+                `Evaluate f(x) at α₁ = ${format(sk.alpha, 4)} and β₁ = ${format(sk.beta, 4)}.`,
+                `Since f(α₁) ${cmp} f(β₁) and f is unimodal, the minimizer cannot lie on the higher side.`,
+                `Discard the rejected wing and retain [${format(sk.after.a, 4)}, ${format(sk.after.b, 4)}] — shrinking width to ${format(sk.width, 4)}!`,
+              ]
+            : [
+                `Evaluate f(x) at α₁ = ${format(sk.alpha, 4)} and β₁ = ${format(sk.beta, 4)}.`,
+                'Compare the two heights above — then pick which side to discard in the right panel to unlock Step 3!',
+              ];
+          const step3Html = unlocked
+            ? `<div class="lcb-step is-ok" data-lcb-jump="2" tabindex="0" data-lcb-on="0.70" data-lcb-hot="2" data-lcb-seek="1">
+                <span class="lcb-tag">Step 3 · Eliminate Rejected Side &amp; Narrow Bracket</span>
+                <div class="lcb-math">Discard <strong>${keepLeft ? `[${format(sk.beta, 4)}, ${format(sk.before.b, 4)}]` : `[${format(sk.before.a, 4)}, ${format(sk.alpha, 4)}]`}</strong> &rarr; Retain <strong>[${format(sk.after.a, 4)}, ${format(sk.after.b, 4)}]</strong></div>
+                <div class="lcb-note">Bracket width shrinks from ${format(sk.before.b - sk.before.a, 5)} down to ${lcbNum(sk.width, 0.74, 0.92, 5, sk.before.b - sk.before.a)}.</div>
+              </div>`
+            : `<div class="lcb-quiz-gate">
+                <strong>Step 3 · Predict Which Side Gets Discarded</strong>
+                <span>Compare f(&alpha;<sub>1</sub>) and f(&beta;<sub>1</sub>) above, then pick a side to unlock Step 3:</span>
+                <div class="lcb-quiz-actions">
+                  <button type="button" class="button secondary" data-lcb-quiz="left">✂ Discard Left [a<sub>0</sub>, &alpha;<sub>1</sub>]</button>
+                  <button type="button" class="button secondary" data-lcb-quiz="right">✂ Discard Right [&beta;<sub>1</sub>, b<sub>0</sub>]</button>
+                  <button type="button" class="button primary" data-lcb-quiz="reveal">Reveal Answer &rarr;</button>
+                </div>
+              </div>`;
+          bodyHtml = `
+            <div class="lcb-step" data-lcb-jump="0" tabindex="0" data-lcb-on="0.05" data-lcb-hot="0.38" data-lcb-seek="0.37">
+              <span class="lcb-tag">Step 1 · Evaluate Objective at <span class="math-sym">&alpha;<sub>1</sub></span> &amp; <span class="math-sym">&beta;<sub>1</sub></span></span>
+              <div class="lcb-math">f(&alpha;<sub>1</sub>) <span class="lcb-part" data-part-at="0.10">= f(${format(sk.alpha, 4)})</span> <span class="lcb-part" data-part-at="0.15">= ${lcbNum(sk.fAlpha, 0.15, 0.27, 5)}</span></div>
+              <div class="lcb-math">f(&beta;<sub>1</sub>) <span class="lcb-part" data-part-at="0.22">= f(${format(sk.beta, 4)})</span> <span class="lcb-part" data-part-at="0.26">= ${lcbNum(sk.fBeta, 0.26, 0.37, 5)}</span></div>
+            </div>
+            <div class="lcb-step" data-lcb-jump="1" tabindex="0" data-lcb-on="0.38" data-lcb-hot="${unlocked ? '0.70' : '2'}" data-lcb-seek="${unlocked ? '0.69' : '1'}">
+              <span class="lcb-tag">Step 2 · Compare <span class="math-sym">f(&alpha;<sub>1</sub>)</span> vs. <span class="math-sym">f(&beta;<sub>1</sub>)</span></span>
+              <div class="lcb-math">${lcbNum(sk.fAlpha, 0.40, 0.50, 5)} &nbsp;<strong>${cmp}</strong>&nbsp; ${lcbNum(sk.fBeta, 0.44, 0.54, 5)}</div>
+              <div class="lcb-note">${unlocked
+                ? (keepLeft ? 'Because f(α₁) ≤ f(β₁) and f is unimodal, the minimum cannot lie to the right of β₁.' : 'Because f(β₁) < f(α₁) and f is unimodal, the minimum cannot lie to the left of α₁.')
+                : 'Spot which value is smaller, then choose which side to discard in the right panel!'}</div>
+            </div>
+            ${step3Html}`;
+        } else {
+          pillLabels = ['1. Converged'];
+          coachLines = ['Starting width already meets tolerance ε — decrease ε in Step 1 to practice elimination.'];
+          bodyHtml = `<div class="lcb-step is-ok" data-lcb-jump="0" tabindex="0" data-lcb-on="0" data-lcb-hot="2" data-lcb-seek="1"><span class="lcb-tag">Already Converged</span><div class="lcb-math">Width ${format(b - a, 4)} &le; &epsilon; (${format(tolerance, 4)}).</div></div>`;
+        }
+      }
+    } else if (idx === 3) {
+      const last = steps[steps.length - 1];
+      const bBefore = last ? last.before : { a, b };
+      const wLast = bBefore.b - bBefore.a;
+      const midLast = (bBefore.a + bBefore.b) / 2;
+
+      if (epsDemoMode === 'collide0') {
+        pillLabels = ['1. ε₁ = 0 Ratio', '2. Collision', '3. Why ε₁ > 0'];
+        coachLines = [
+          'Set ε₁ = 0 on the final iteration: pₙ = 1 − F₁/F₂ = 1 − 1/2 = 0.5 exactly.',
+          `Both αₙ and βₙ collapse onto the exact same midpoint ${format(midLast, 5)}!`,
+          'Two identical points give f(αₙ) = f(βₙ), so we cannot discard either half — that is why ε₁ > 0 is mandatory!',
+        ];
+        bodyHtml = `
+          <div class="lcb-step" data-lcb-jump="0" tabindex="0" data-lcb-on="0.05" data-lcb-hot="0.38" data-lcb-seek="0.37">
+            <span class="lcb-tag">Step 1 · Final Ratio When <span class="math-sym">&epsilon;<sub>1</sub> = 0</span></span>
+            <div class="lcb-math">p<sub>${N}</sub> = 1 &minus; ${learnFractionHtml('F<sub>1</sub>', 'F<sub>2</sub>')} <span class="lcb-part" data-part-at="0.14">= 1 &minus; ${learnFractionHtml('1', '2')}</span> <span class="lcb-part" data-part-at="0.22">= ${lcbNum(0.5, 0.22, 0.35, 4, 0)}</span></div>
+          </div>
+          <div class="lcb-step" data-lcb-jump="1" tabindex="0" data-lcb-on="0.38" data-lcb-hot="0.72" data-lcb-seek="0.71">
+            <span class="lcb-tag">Step 2 · <span class="math-sym">&alpha;<sub>N</sub></span> &amp; <span class="math-sym">&beta;<sub>N</sub></span> Collide at the Midpoint</span>
+            <div class="lcb-math lcb-eq-row">
+              <span class="lcb-eq-clause">&alpha;<sub>${N}</sub> = ${format(bBefore.a, 4)} + 0.5(${format(wLast, 4)}) = ${lcbNum(midLast, 0.44, 0.58, 5, bBefore.a)}</span>
+              <span class="lcb-eq-clause lcb-part" data-part-at="0.54">&beta;<sub>${N}</sub> = ${format(bBefore.b, 4)} &minus; 0.5(${format(wLast, 4)}) = ${lcbNum(midLast, 0.56, 0.70, 5, bBefore.b)}</span>
+            </div>
+          </div>
+          <div class="lcb-step" data-lcb-jump="2" tabindex="0" data-lcb-on="0.72" data-lcb-hot="2" data-lcb-seek="1">
+            <span class="lcb-tag">Step 3 · Impossible to Compare Identical Points</span>
+            <div class="lcb-math">&alpha;<sub>${N}</sub> = &beta;<sub>${N}</sub> = ${format(midLast, 5)} &nbsp;&rArr;&nbsp; f(&alpha;<sub>${N}</sub>) = f(&beta;<sub>${N}</sub>)</div>
+            <div class="lcb-note">Click <strong>ε₁ = ${format(perturbation)} (Split)</strong> in the right panel to separate them symmetrically around the midpoint!</div>
+          </div>`;
+      } else if (epsDemoMode === 'split') {
+        const pSplit = 0.5 - perturbation;
+        const aSplit = bBefore.a + pSplit * wLast;
+        const bSplit = bBefore.b - pSplit * wLast;
+        const sep = bSplit - aSplit;
+        pillLabels = ['1. Perturb pₙ', '2. Split αₙ & βₙ', '3. Compare'];
+        coachLines = [
+          `Nudging pₙ by −ε₁ (${format(perturbation, 3)}) shifts the ratio from 0.5 to ${format(pSplit, 4)}.`,
+          `Now αₙ = ${format(aSplit, 5)} and βₙ = ${format(bSplit, 5)} sit symmetrically apart by 2ε₁(b − a) = ${format(sep, 5)}.`,
+          'Because αₙ < βₙ are distinct, we can compare f(αₙ) vs. f(βₙ) and complete the final bracket shrink!',
+        ];
+        bodyHtml = `
+          <div class="lcb-step" data-lcb-jump="0" tabindex="0" data-lcb-on="0.05" data-lcb-hot="0.36" data-lcb-seek="0.35">
+            <span class="lcb-tag">Step 1 · Perturbed Final Ratio (<span class="math-sym">p<sub>${N}</sub> = ½ &minus; &epsilon;<sub>1</sub></span>)</span>
+            <div class="lcb-math">p<sub>${N}</sub> = ${learnFractionHtml('1', '2')} &minus; &epsilon;<sub>1</sub> <span class="lcb-part" data-part-at="0.14">= 0.5 &minus; ${format(perturbation, 4)}</span> <span class="lcb-part" data-part-at="0.20">= ${lcbNum(pSplit, 0.20, 0.34, 5, 0.5)}</span></div>
+          </div>
+          <div class="lcb-step" data-lcb-jump="1" tabindex="0" data-lcb-on="0.36" data-lcb-hot="0.70" data-lcb-seek="0.69">
+            <span class="lcb-tag">Step 2 · Separate <span class="math-sym">&alpha;<sub>N</sub></span> &amp; <span class="math-sym">&beta;<sub>N</sub></span> Around Midpoint</span>
+            <div class="lcb-math lcb-eq-row">
+              <span class="lcb-eq-clause">&alpha;<sub>${N}</sub> = ${lcbNum(aSplit, 0.42, 0.56, 5, midLast)}</span>
+              <span class="lcb-eq-clause lcb-part" data-part-at="0.50">&beta;<sub>${N}</sub> = ${lcbNum(bSplit, 0.52, 0.66, 5, midLast)}</span>
+            </div>
+            <div class="lcb-note">Separation &beta;<sub>${N}</sub> &minus; &alpha;<sub>${N}</sub> = 2&epsilon;<sub>1</sub>(b &minus; a) = <strong>${format(sep, 5)}</strong> &gt; 0.</div>
+          </div>
+          <div class="lcb-step is-ok" data-lcb-jump="2" tabindex="0" data-lcb-on="0.70" data-lcb-hot="2" data-lcb-seek="1">
+            <span class="lcb-tag">Step 3 · Distinct Comparison Restored</span>
+            <div class="lcb-math">&alpha;<sub>${N}</sub> &lt; &beta;<sub>${N}</sub> &nbsp;&rArr;&nbsp; compare f(&alpha;<sub>${N}</sub>) vs. f(&beta;<sub>${N}</sub>) &rarr; final bracket <strong>[${format(finalInterval.a, 5)}, ${format(finalInterval.b, 5)}]</strong></div>
+          </div>`;
+      } else {
+        const mid = (finalInterval.a + finalInterval.b) / 2;
+        let fMid = NaN;
+        try { fMid = learnState.evalFn(mid); } catch {}
+        pillLabels = ['1. Final ε₁', '2. Stop Check', '3. Estimate x*'];
+        coachLines = [
+          `On the last step k = ${N}, ε₁ = ${format(perturbation, 3)} breaks the 1/2 tie so αₙ and βₙ stay distinct.`,
+          `Final width ${format(finalWidth, 5)} ≤ ε (${format(tolerance, 4)}) — tolerance guaranteed, STOP!`,
+          `The midpoint x* ≈ ${format(mid, 5)} minimizes worst-case error to at most ±${format(finalWidth / 2, 5)}.`,
+        ];
+        bodyHtml = `
+          <div class="lcb-step" data-lcb-jump="0" tabindex="0" data-lcb-on="0.05" data-lcb-hot="0.36" data-lcb-seek="0.35">
+            <span class="lcb-tag">Step 1 · Final Split Parameter (<span class="math-sym">&epsilon;<sub>1</sub></span>)</span>
+            <div class="lcb-math">p<sub>${N}</sub> = ${learnFractionHtml('1', '2')} &minus; &epsilon;<sub>1</sub> <span class="lcb-part" data-part-at="0.12">= 0.5 &minus; ${format(perturbation, 4)}</span> <span class="lcb-part" data-part-at="0.18">= ${last ? lcbNum(last.ratio, 0.18, 0.34, 5, 0.5) : '<strong>—</strong>'}</span></div>
+            <div class="lcb-note">Without ε₁, p = 1 − F₁/F₂ = 0.5 puts α and β at the exact same midpoint so we couldn't compare them!</div>
+          </div>
+          <div class="lcb-step" data-lcb-jump="1" tabindex="0" data-lcb-on="0.36" data-lcb-hot="0.68" data-lcb-seek="0.67">
+            <span class="lcb-tag">Step 2 · Verify Stopping Condition (<span class="math-sym">b &minus; a &le; &epsilon;</span>)</span>
+            <div class="lcb-math">Final Bracket: <strong>[${format(finalInterval.a, 5)}, ${format(finalInterval.b, 5)}]</strong></div>
+            <div class="lcb-math">Width = ${lcbNum(finalWidth, 0.42, 0.62, 5, b - a)} &le; &epsilon; (${format(tolerance, 4)}) &rarr; <strong>STOP</strong></div>
+          </div>
+          <div class="lcb-step is-ok" data-lcb-jump="2" tabindex="0" data-lcb-on="0.68" data-lcb-hot="2" data-lcb-seek="1">
+            <span class="lcb-tag">Step 3 · Compute Approximate Minimizer <span class="math-sym">x*</span> &amp; <span class="math-sym">f(x*)</span></span>
+            <div class="lcb-math lcb-eq-row">
+              <span class="lcb-eq-clause">x* = ${learnFractionHtml(`${format(finalInterval.a, 4)} + ${format(finalInterval.b, 4)}`, '2')} <span class="lcb-part" data-part-at="0.73">= ${lcbNum(mid, 0.73, 0.88, 6, finalInterval.a)}</span></span>
+              <span class="lcb-eq-clause lcb-part" data-part-at="0.80">f(x*) = ${lcbNum(fMid, 0.80, 0.96, 6)}</span>
+            </div>
+          </div>`;
+      }
+    }
+
+    fibLcbCoachLines = coachLines;
+    board.innerHTML = `<div class="lcb-progress-bar"><div class="lcb-progress-fill" id="lcb-progress-fill"></div></div>${lcbPillsHtml(pillLabels)}${bodyHtml}${lcbCoachHtml('fib', coachLines[0] || '')}`;
+  }
+
+  // Smoothly update progress bar, telescoping slash stage, and step reveal classes without thrashing DOM!
+  const bar = element('lcb-progress-fill');
+  if (bar) bar.style.width = `${(clamp01(p) * 100).toFixed(1)}%`;
+
+  if (idx === 0) {
+    const teleStage = Math.floor(p * 12);
+    if (teleStage !== fibLcbTeleStage) {
+      fibLcbTeleStage = teleStage;
+      const slot = element('lcb-tele-slot');
+      if (slot) slot.innerHTML = buildTelescopingHtml(N, perturbation, p);
+    }
+  }
+
+  for (const el of board.querySelectorAll('.lcb-step[data-lcb-on]')) {
+    const tOn = Number(el.dataset.lcbOn);
+    const tHot = Number(el.dataset.lcbHot);
+    el.classList.toggle('is-on', p >= tOn);
+    el.classList.toggle('is-hot', p >= tOn && p < tHot);
+  }
+  updateLcbLiveMotion(board, p, fibLcbCoachLines);
 }
 
 function tickLearn(now) {
@@ -1053,6 +1312,7 @@ function startLearnStepAnimation(fromStart = true) {
     return;
   }
   if (fromStart) learnState.progress = 0;
+  learnState.duration = FIB_LEARN_BASE_DURATION / learnSpeedScale();
   learnState.playing = true;
   learnState.startedAt = performance.now() - learnState.progress * learnState.duration;
   paintLearnFrame();
@@ -1154,4 +1414,46 @@ function openLearnView() {
   stopLearnAnimation();
   renderLearnStep(true);
 }
+
+function handleFibLcbJump(jumpIdx) {
+  if (activeMethod !== 'fib' || !Number.isFinite(jumpIdx)) return;
+  stopLearnAnimation();
+  const board = element('learn-calc-board');
+  learnState.progress = lcbSeekProgressForStep(board, jumpIdx);
+  paintLearnFrame();
+  updateLearnPlayButtons();
+}
+
+element('learn-speed')?.addEventListener('change', () => {
+  if (activeMethod !== 'fib') return;
+  learnState.duration = FIB_LEARN_BASE_DURATION / learnSpeedScale();
+  if (learnState.playing) {
+    learnState.startedAt = performance.now() - learnState.progress * learnState.duration;
+  }
+});
+
+element('learn-calc-board')?.addEventListener('click', ev => {
+  if (activeMethod !== 'fib') return;
+  const quizBtn = ev.target.closest('[data-lcb-quiz]');
+  if (quizBtn) {
+    stopLearnAnimation();
+    learnState.quizChoice = quizBtn.dataset.lcbQuiz;
+    renderLearnRightPanel();
+    learnState.progress = Math.max(learnState.progress, 0.72);
+    startLearnStepAnimation(false);
+    return;
+  }
+  const target = ev.target.closest('[data-lcb-jump]');
+  if (!target) return;
+  handleFibLcbJump(Number(target.dataset.lcbJump));
+});
+
+element('learn-calc-board')?.addEventListener('keydown', ev => {
+  if (activeMethod !== 'fib') return;
+  if (ev.key !== 'Enter' && ev.key !== ' ') return;
+  const target = ev.target.closest('.lcb-step[data-lcb-jump]');
+  if (!target) return;
+  ev.preventDefault();
+  handleFibLcbJump(Number(target.dataset.lcbJump));
+});
 

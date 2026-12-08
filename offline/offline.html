@@ -30,6 +30,7 @@
         <button class="nav-button game-nav-btn" id="game-nav" type="button">Game</button>
         <button class="nav-button" id="race-nav" type="button">Race</button>
       </div>
+      <button class="icon-button" id="intro-tour-btn" type="button" aria-label="Open welcome guide" title="Open welcome guide">?</button>
       <button class="icon-button" id="theme" type="button" aria-label="Switch color theme" title="Switch color theme">◐</button>
     </nav>
   </div></header>
@@ -102,7 +103,7 @@
         <div class="timeline"><label for="timeline">Timeline</label><input id="timeline" type="range" min="0" max="1" step="0.005" value="0"><output id="progress" for="timeline"></output></div>
       </section>
       <section class="panel history" id="history-panel" aria-labelledby="history-heading">
-        <div class="history-toolbar"><h2 id="history-heading">Iteration</h2><div class="export-actions"><button class="button secondary export show-all-btn" id="show-all-rows" type="button" aria-pressed="false" title="Show all iteration rows and final result immediately">Show all</button><button class="button secondary export" id="export" type="button">CSV</button><button class="button secondary export" id="export-print" type="button" title="Print or save CCS 239 solution sheet as PDF">Print / PDF</button><button class="button primary export" id="export-excel" type="button">Export Excel</button></div></div>
+        <div class="history-toolbar"><h2 id="history-heading">Iteration</h2><div class="export-actions"><button class="button secondary export show-all-btn" id="show-all-rows" type="button" aria-pressed="false" title="Show all iteration rows and final result immediately">Show all</button><button class="button secondary export" id="export-print" type="button" title="Print or save CCS 239 solution sheet as PDF">Print / PDF</button><button class="button primary export" id="export-excel" type="button">Export Excel</button></div></div>
         <div class="table-scroll" id="table-scroll" role="region" tabindex="0" aria-label="Scrollable iteration history"><table id="history-table"><thead id="history-head"><tr><th scope="col">k</th><th scope="col">a<sub>k</sub></th><th scope="col">b<sub>k</sub></th><th scope="col">p<sub>k</sub></th><th scope="col">α<sub>k</sub></th><th scope="col">β<sub>k</sub></th><th scope="col">f(α<sub>k</sub>)</th><th scope="col">f(β<sub>k</sub>)</th><th scope="col">Width</th><th scope="col">Retained interval</th><th scope="col" id="status-col">≤ ε</th></tr></thead><tbody id="rows"></tbody></table><p class="empty-table" id="empty" hidden>The starting interval already meets the tolerance.</p></div>
         <div class="gss-approx-bar result-summary-strip" id="gss-approx-bar" hidden>
           <span class="rs-tile"><small>Final bracket</small><strong id="gss-bar-bracket"></strong></span>
@@ -118,18 +119,17 @@
         <div class="panel-head"><div><h2>Tutorial steps</h2></div></div>
         <ol class="tutorial-stepper" id="learn-stepper"></ol>
         <div class="learn-source-box">
-          <strong>Function source</strong>
+          <strong>Worked example</strong>
           <div class="learn-source-eq" id="learn-source-eq"></div>
-          <div class="learn-source-btns" role="group" aria-label="Tutorial function source">
-            <button class="button secondary" id="learn-use-lecture" type="button" aria-pressed="true">Lecture</button>
-            <button class="button secondary" id="learn-use-calc" type="button" aria-pressed="false">My Calculator</button>
-          </div>
         </div>
       </aside>
       <section class="panel learn-stage" aria-labelledby="learn-stage-title">
         <div class="panel-head"><div><h2 id="learn-stage-title">Step 1: Pick the interval &amp; Fibonacci term</h2></div></div>
         <div class="learn-stage-body" id="learn-stage-body">
-          <div class="learn-svg-wrap" id="learn-svg-wrap"><svg class="learn-svg" id="learn-svg" viewBox="0 0 640 296" role="img" aria-label="Interactive optimization method diagram"></svg></div>
+          <div class="learn-stage-split" id="learn-stage-split" data-learn-view="calc">
+            <div class="learn-svg-wrap" id="learn-svg-wrap" hidden><svg class="learn-svg" id="learn-svg" viewBox="0 0 640 296" role="img" aria-label="Interactive optimization method diagram"></svg></div>
+            <div class="learn-calc-board" id="learn-calc-board" role="region" aria-label="Animated step-by-step tutorial board"></div>
+          </div>
           <div class="learn-sub" id="learn-sub"></div>
         </div>
         <div class="learn-stage-bar">
@@ -137,6 +137,7 @@
           <div class="learn-bar-mid">
             <button class="button primary" id="learn-play" type="button">▶ Play Animation</button>
             <button class="button secondary" id="learn-replay-all" type="button">Replay All</button>
+            <label class="learn-speed-wrap" for="learn-speed"><span>Speed</span><select id="learn-speed" aria-label="Tutorial animation speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
           </div>
           <button class="button primary" id="learn-next" type="button">Next Step →</button>
         </div>
@@ -265,7 +266,6 @@
               </table>
             </div>
             <div class="game-drawer-footer">
-              <button class="button secondary" id="game-export-csv" type="button">CSV</button>
               <button class="button primary" id="game-export-xlsx" type="button">Export Excel</button>
             </div>
           </aside>
@@ -387,6 +387,12 @@
             <div class="race-metric"><span>Bracket Width</span><strong id="race-fib-width">—</strong></div>
             <div class="race-metric"><span>Function Evals</span><strong id="race-fib-evals">0</strong></div>
           </div>
+          <div class="race-table-wrap" id="race-fib-table-wrap" role="region" tabindex="0" aria-label="Fibonacci race iterations">
+            <table class="race-table">
+              <thead><tr><th scope="col">k</th><th scope="col">p<sub>k</sub></th><th scope="col">Retained [a, b]</th><th scope="col">Width</th><th scope="col">Status</th></tr></thead>
+              <tbody id="race-fib-rows"><tr><td colspan="5" class="race-table-empty">Start a race to reveal Fibonacci iterations.</td></tr></tbody>
+            </table>
+          </div>
         </article>
 
         <article class="panel race-lane is-gss">
@@ -404,6 +410,12 @@
             <div class="race-metric"><span>Step</span><strong id="race-gss-step">0 / 0</strong></div>
             <div class="race-metric"><span>Bracket Width</span><strong id="race-gss-width">—</strong></div>
             <div class="race-metric"><span>Function Evals</span><strong id="race-gss-evals">0</strong></div>
+          </div>
+          <div class="race-table-wrap" id="race-gss-table-wrap" role="region" tabindex="0" aria-label="Golden Section race iterations">
+            <table class="race-table">
+              <thead><tr><th scope="col">Iter</th><th scope="col">Retained [a, b]</th><th scope="col">Width</th><th scope="col">Status</th></tr></thead>
+              <tbody id="race-gss-rows"><tr><td colspan="4" class="race-table-empty">Start a race to reveal Golden Section iterations.</td></tr></tbody>
+            </table>
           </div>
         </article>
       </section>
@@ -459,6 +471,30 @@
     <div class="cutscene-footer">
       <span class="cutscene-hint">Press <kbd>Space</kbd> or <kbd>Esc</kbd> to skip anytime</span>
       <button class="button primary game-launch-btn" id="cutscene-enter-btn" type="button">Enter Arena →</button>
+    </div>
+  </div>
+</div>
+<!-- Full-Screen 4-Step Welcome / Introductory Onboarding Overlay -->
+<div class="welcome-overlay" id="welcome-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+  <div class="welcome-bg-decor" aria-hidden="true">
+    <span class="welcome-bg-fib">F₀=1 · F₁=1 · F₂=2 · F₃=3 · F₄=5 · F₅=8 · F₆=13 · F₇=21</span>
+    <span class="welcome-bg-phi">φ = (3 − √5)/2 ≈ 0.381966</span>
+  </div>
+  <div class="welcome-card">
+    <div class="welcome-top">
+      <span class="welcome-kicker">CCS 239 · OPTIMIZATION THEORY LAB</span>
+      <div class="welcome-top-right">
+        <label class="welcome-dont-show"><input id="welcome-dont-show" type="checkbox" /> Don't show again</label>
+        <button class="button secondary welcome-skip-btn" id="welcome-skip-btn" type="button">Skip ⏭</button>
+      </div>
+    </div>
+    <div class="welcome-stage" id="welcome-stage"></div>
+    <div class="welcome-footer">
+      <div class="welcome-steps" id="welcome-steps" role="group" aria-label="Welcome tour steps"></div>
+      <div class="welcome-nav-btns">
+        <button class="button secondary" id="welcome-prev-btn" type="button">← Back</button>
+        <button class="button primary" id="welcome-next-btn" type="button">Next →</button>
+      </div>
     </div>
   </div>
 </div>

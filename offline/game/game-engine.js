@@ -1664,7 +1664,7 @@ element('game-auto-btn').onclick = () => {
   }
 };
 
-element('game-export-csv').onclick = gameExportCsv;
+if (element('game-export-csv')) element('game-export-csv').onclick = gameExportCsv;
 element('game-export-xlsx').onclick = gameExportXlsx;
 element('game-vic-xlsx').onclick = gameExportXlsx;
 

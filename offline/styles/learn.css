@@ -301,8 +301,8 @@
   font-size: .88em;
   line-height: 1.15;
 }
-.frac-num { position: relative; border-bottom: 1.5px solid currentColor; padding: 0 4px 2px; }
-.frac-den { position: relative; padding: 2px 4px 0; }
+.frac-num { position: relative; width: 100%; text-align: center; border-bottom: 1.5px solid currentColor; padding: 0 4px 2px; }
+.frac-den { position: relative; width: 100%; text-align: center; padding: 2px 4px 0; }
 .frac-num.is-slashed::after,
 .frac-den.is-slashed::after {
   content: "";
@@ -649,7 +649,10 @@
     overflow-x: auto;
     gap: 6px;
     padding: 8px;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
   }
+  .tutorial-stepper::-webkit-scrollbar { display: none; }
   .tutorial-stepper li { flex: 0 0 auto; }
   .stepper-btn {
     width: auto;

@@ -718,7 +718,7 @@ element('export-excel').onclick = () => {
   if (run.result.method === 'gss') downloadGssExcel(run.result, run.expression);
   else downloadExcel(run.result, run.expression);
 };
-element('export').onclick = () => {
+if (element('export')) element('export').onclick = () => {
   if (!run || formStatus !== 'clean') return;
   if (run.result.method === 'gss') {
     const heading = 'Iteration,a,b,a_{i+1},b_{i+1},f(a_{i+1}),f(b_{i+1}),b-a,Decision,Status';
@@ -756,6 +756,18 @@ element('learn-nav').onclick = () => showView('learn', true);
 if (element('game-nav')) element('game-nav').onclick = () => showView('game', true);
 if (element('race-nav')) element('race-nav').onclick = () => showView('race', true);
 if (element('calc-clear-btn')) element('calc-clear-btn').onclick = clearCalculatorSetup;
+if (element('learn-view-switch')) {
+  element('learn-view-switch').onclick = event => {
+    const btn = event.target.closest('button[data-learn-view]');
+    if (!btn) return;
+    const nextView = btn.dataset.learnView;
+    const split = element('learn-stage-split');
+    if (split) split.dataset.learnView = nextView;
+    for (const b of element('learn-view-switch').querySelectorAll('button[data-learn-view]')) {
+      b.setAttribute('aria-pressed', String(b === btn));
+    }
+  };
+}
 if (element('show-all-rows')) {
   element('show-all-rows').onclick = () => {
     showAllRows = !showAllRows;

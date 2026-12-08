@@ -75,10 +75,6 @@ function buildChart() {
         <text class="ruler-label" y="${bottom - 24}" text-anchor="middle"></text>
       </g>
     </g>
-    <g class="cmp-gap-group" data-cmp-gap opacity="0">
-      <path class="cmp-gap-line" data-cmp-line/>
-      <text class="cmp-gap-text" data-cmp-text text-anchor="start"></text>
-    </g>
     ${['alpha', 'beta'].map(key => `<g data-trial="${key}" opacity="0">
       <line class="guide ${key}" data-guide/>
       <line class="y-guide ${key}" data-y-guide/>
@@ -91,6 +87,10 @@ function buildChart() {
         <text class="trial-label" data-alt-label opacity="0"><tspan data-alt-sym></tspan><tspan class="point-tag reuse-tag" data-alt-tag></tspan></text>
       </g>
     </g>`).join('')}
+    <g class="cmp-gap-group" data-cmp-gap opacity="0">
+      <path class="cmp-gap-line" data-cmp-line/>
+      <text class="cmp-gap-text" data-cmp-text text-anchor="start"></text>
+    </g>
     ${['alpha', 'beta'].map(key => `<g class="y-pill ${key}" data-ypill="${key}" opacity="0">
       <rect class="y-pill-bg ${key}" rx="3" ry="3" height="16" y="-8"/>
       <text class="y-pill-text ${key}" y="3.5" text-anchor="end"></text>
@@ -573,6 +573,12 @@ function paintAt(stepIndex, el) {
 
   const loc = locate(tl, el);
   const isFinalDone = Boolean(cur.final && (loc.beat === 'reuse' || loc.beat === 'camera'));
+  const approxBar = element('gss-approx-bar');
+  if (approxBar) {
+    const showResultStrip = (typeof showAllRows !== 'undefined' && showAllRows)
+      || (stepIndex >= count && (isFinalDone || el >= tl.total - 1));
+    approxBar.hidden = !showResultStrip;
+  }
   setTeacherCue(`${cur.k}-${loc.beat}`, phaseBadgeFor(loc.beat, cur.final), isFinalDone);
   const narState = isFinalDone
     ? 'converged'
@@ -938,10 +944,18 @@ function paintAt(stepIndex, el) {
     const curYBot = lerp(yTop, yBot, easeInOutCubic(clamp01(pComp * 1.3)));
     ui.cmpGap.setAttribute('opacity', gapVis);
     ui.cmpLine.setAttribute('d', `M${gx - 4} ${yTop}H${gx + 3} M${gx} ${yTop}V${curYBot} M${gx - 4} ${curYBot}H${gx + 3}`);
-    const winY = cur.decision === 'right' ? yBeta : yAlpha;
+    const gapSpan = yBot - yTop;
+    let labelY;
+    if (gapSpan >= 24) {
+      labelY = (yTop + yBot) / 2 + 4;
+    } else if (isMax) {
+      labelY = yTop - 7 >= top + 14 ? yTop - 7 : Math.min(bottom - 6, yBot + 14);
+    } else {
+      labelY = yBot + 14 <= bottom - 6 ? yBot + 14 : Math.max(top + 14, yTop - 7);
+    }
     ui.cmpText.textContent = cur.decision === 'tie' ? 'equal' : (isMax ? '↑ higher' : '↓ lower');
     ui.cmpText.setAttribute('x', gx + 7);
-    ui.cmpText.setAttribute('y', Math.max(top + 14, Math.min(bottom - 8, winY + 3)));
+    ui.cmpText.setAttribute('y', Math.max(top + 14, Math.min(bottom - 6, labelY)));
   } else {
     ui.cmpGap.setAttribute('opacity', 0);
   }

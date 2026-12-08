@@ -100,6 +100,10 @@ function drawRacePlot(svgId, runObj, curStepIdx, accentColor, isGss) {
     }
   }
 
+  const brkLabel = `[${format(curBracket.a, 3)}, ${format(curBracket.b, 3)}]`;
+  const brkW = Math.max(76, Math.ceil(brkLabel.length * 6.4 + 14));
+  const brkCx = Math.max(left + brkW / 2 + 4, Math.min(right - brkW / 2 - 4, (xKeepA + xKeepB) / 2));
+
   svg.innerHTML = `
     <rect x="${left}" y="${top}" width="${right - left}" height="${bottom - top}" fill="var(--soft)"/>
     <rect x="${left}" y="${top}" width="${Math.max(0, xKeepA - left)}" height="${bottom - top}" fill="var(--discard-fill)" opacity="0.8"/>
@@ -114,8 +118,59 @@ function drawRacePlot(svgId, runObj, curStepIdx, accentColor, isGss) {
     <line x1="${left}" y1="${bottom}" x2="${right}" y2="${bottom}" stroke="var(--panel-line)" stroke-width="1.3"/>
     <text x="${left}" y="${bottom + 15}" font-size="10.5" fill="var(--muted)">${format(fullA, 3)}</text>
     <text x="${right}" y="${bottom + 15}" text-anchor="end" font-size="10.5" fill="var(--muted)">${format(fullB, 3)}</text>
-    <text x="${(xKeepA + xKeepB) / 2}" y="${top + 14}" text-anchor="middle" font-size="10.5" font-weight="700" fill="${accentColor}">[${format(curBracket.a, 3)}, ${format(curBracket.b, 3)}]</text>
+    <rect x="${(brkCx - brkW / 2).toFixed(1)}" y="${top + 3}" width="${brkW}" height="18" rx="2" fill="var(--surface)" stroke="${accentColor}" stroke-width="1.1"/>
+    <text x="${brkCx.toFixed(1)}" y="${top + 15.5}" text-anchor="middle" font-size="10.5" font-weight="700" fill="${accentColor}">${brkLabel}</text>
   `;
+}
+
+function renderRaceTables(fibStep, gssStep) {
+  const fibRowsEl = element('race-fib-rows');
+  const gssRowsEl = element('race-gss-rows');
+  const fibWrap = element('race-fib-table-wrap');
+  const gssWrap = element('race-gss-table-wrap');
+  const { fibRun, gssRun } = raceState;
+
+  if (fibRowsEl) {
+    if (!fibRun || fibStep <= 0) {
+      fibRowsEl.innerHTML = `<tr><td colspan="5" class="race-table-empty">${fibRun ? 'Press Play or Step to reveal Fibonacci iterations.' : 'Start a race to reveal Fibonacci iterations.'}</td></tr>`;
+    } else {
+      const tol = fibRun.result.input.tolerance;
+      const visible = fibRun.result.steps.slice(0, fibStep);
+      fibRowsEl.innerHTML = visible.map((s, idx) => {
+        const st = stepStatus(s, tol);
+        const isLast = idx === visible.length - 1;
+        return `<tr class="${isLast ? 'is-active' : ''}">
+          <td>${s.k}</td>
+          <td>${format(s.ratio, 4)}</td>
+          <td>[${format(s.after.a, 4)}, ${format(s.after.b, 4)}]</td>
+          <td>${format(s.width, 5)}</td>
+          <td><span class="status-badge ${st === 'STOP' ? 'is-stop' : 'is-continue'}">${st}</span></td>
+        </tr>`;
+      }).join('');
+      if (fibWrap) fibWrap.scrollTop = fibWrap.scrollHeight;
+    }
+  }
+
+  if (gssRowsEl) {
+    if (!gssRun || gssStep <= 0) {
+      gssRowsEl.innerHTML = `<tr><td colspan="4" class="race-table-empty">${gssRun ? 'Press Play or Step to reveal Golden Section iterations.' : 'Start a race to reveal Golden Section iterations.'}</td></tr>`;
+    } else {
+      const visible = gssRun.result.steps.slice(0, gssStep);
+      const total = gssRun.result.steps.length;
+      gssRowsEl.innerHTML = visible.map((s, idx) => {
+        const isStop = idx === total - 1 && gssStep >= total;
+        const st = isStop ? 'STOP' : 'CONTINUE';
+        const isLast = idx === visible.length - 1;
+        return `<tr class="${isLast ? 'is-active' : ''}">
+          <td>${s.iteration ?? idx}</td>
+          <td>[${format(s.after.a, 4)}, ${format(s.after.b, 4)}]</td>
+          <td>${format(s.width, 5)}</td>
+          <td><span class="status-badge ${isStop ? 'is-stop' : 'is-continue'}">${st}</span></td>
+        </tr>`;
+      }).join('');
+      if (gssWrap) gssWrap.scrollTop = gssWrap.scrollHeight;
+    }
+  }
 }
 
 function renderRaceFrame() {
@@ -143,6 +198,7 @@ function renderRaceFrame() {
     element('race-step-btn').disabled = true;
     element('race-reset-btn').disabled = true;
     element('race-step-badge').textContent = 'READY · ENTER f(x) OR PICK A PRESET';
+    renderRaceTables(0, 0);
     return;
   }
 
@@ -181,6 +237,7 @@ function renderRaceFrame() {
 
   drawRacePlot('race-fib-svg', fibRun, fibStep, '#2563eb', false);
   drawRacePlot('race-gss-svg', gssRun, gssStep, '#d97706', true);
+  renderRaceTables(fibStep, gssStep);
 
   element('race-step-badge').textContent = `RACE STEP ${k} / ${maxSteps}`;
   element('race-play-btn').disabled = false;
@@ -194,9 +251,14 @@ function renderRaceFrame() {
     let headline = 'Photo Finish — Tie on Steps!';
     if (fibTotal < gssTotal) headline = `Prof. Gemino (Fibonacci) Finished First in ${fibTotal} Steps!`;
     else if (gssTotal < fibTotal) headline = `Prof. Ferrariz (Golden Section) Finished First in ${gssTotal} Steps!`;
+    const fibFin = fibRun.result.finalInterval;
+    const fibMid = (fibFin.a + fibFin.b) / 2;
+    const fibF = fibRun.evaluate(fibMid);
+    const gssMid = gssRun.result.approxOptimum;
+    const gssF = gssRun.result.approxValue;
     element('race-verdict-title').textContent = headline;
     element('race-verdict-detail').textContent =
-      `Fibonacci: ${fibTotal} steps (${fibTotal + 1} evals, final width ${format(fibW, 5)}) vs. Golden Section: ${gssTotal} steps (${gssTotal + 1} evals, final width ${format(gssW, 5)}).`;
+      `Fibonacci: ${fibTotal} steps (${fibTotal + 1} evals, w = ${format(fibW, 5)}, x* ≈ ${format(fibMid, 5)}, f(x*) = ${Number.isFinite(fibF) ? format(fibF, 5) : '—'})  vs.  Golden Section: ${gssTotal} steps (${gssTotal + 1} evals, w = ${format(gssW, 5)}, x* ≈ ${format(gssMid, 5)}, f(x*) = ${Number.isFinite(gssF) ? format(gssF, 5) : '—'}).`;
   } else {
     element('race-verdict').hidden = true;
   }

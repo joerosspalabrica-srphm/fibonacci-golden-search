@@ -210,3 +210,124 @@ function learnRangeBounds(val, defMin, defMax, defStep, floorMin = -Infinity, ce
   return { min, max, step };
 }
 
+function learnSpeedScale() {
+  const v = Number(element('learn-speed')?.value);
+  return Number.isFinite(v) && v > 0 ? v : 1;
+}
+
+function lcbCoachHtml(method, text = '') {
+  const avatar = typeof renderGameCharacterSvg === 'function'
+    ? renderGameCharacterSvg(method, 'thinking')
+    : '';
+  const name = typeof getGameHostInfo === 'function'
+    ? getGameHostInfo(method).name
+    : (method === 'gss' ? 'Prof. Ferrariz' : 'Prof. Gemino');
+  return `<div class="lcb-coach" role="note" aria-label="${name} coaching tip">
+    <div class="lcb-coach-avatar" aria-hidden="true">${avatar}</div>
+    <div class="lcb-coach-body">
+      <span class="lcb-coach-name">${name}</span>
+      <div class="lcb-coach-text" id="lcb-coach-text">${text}</div>
+    </div>
+  </div>`;
+}
+
+function lcbPillsHtml(labels) {
+  if (!Array.isArray(labels) || !labels.length) return '';
+  return `<div class="lcb-pills" role="group" aria-label="Jump to calculation sub-step">${labels.map((label, idx) =>
+    `<button type="button" class="lcb-pill" data-lcb-jump="${idx}" aria-pressed="false">${label}</button>`
+  ).join('')}</div>`;
+}
+
+function lcbSeekProgressForStep(board, jumpIdx) {
+  if (!board) return 1;
+  const stepEl = board.querySelector(`.lcb-step[data-lcb-jump="${jumpIdx}"]`);
+  if (!stepEl) return 1;
+  if (stepEl.dataset.lcbSeek !== undefined) {
+    return clamp01(Number(stepEl.dataset.lcbSeek));
+  }
+  const tHot = Number(stepEl.dataset.lcbHot);
+  return Number.isFinite(tHot) && tHot < 1 ? clamp01(tHot - 0.005) : 1;
+}
+
+function lcbNum(target, startP, endP, digits = 4, from = 0) {
+  if (!Number.isFinite(target)) return '<strong>—</strong>';
+  return `<strong class="lcb-num" data-lcb-roll="${target}" data-lcb-from="${from}" data-lcb-start="${startP}" data-lcb-end="${endP}" data-lcb-digits="${digits}">${format(from, digits)}</strong>`;
+}
+
+function updateLcbLiveMotion(board, p, coachLines = null) {
+  if (!board) return;
+  const instant = isInstantMode();
+  for (const el of board.querySelectorAll('.lcb-num[data-lcb-roll]')) {
+    const target = Number(el.dataset.lcbRoll);
+    const from = Number(el.dataset.lcbFrom || 0);
+    const t0 = Number(el.dataset.lcbStart || 0);
+    const t1 = Number(el.dataset.lcbEnd || 1);
+    const digits = Number(el.dataset.lcbDigits || 4);
+    if (instant || p >= t1) {
+      el.textContent = format(target, digits);
+      el.classList.remove('is-solving');
+      el.classList.add('is-solved');
+    } else if (p <= t0) {
+      el.textContent = format(from, digits);
+      el.classList.remove('is-solving', 'is-solved');
+    } else {
+      const frac = easeOutCubic(clamp01((p - t0) / Math.max(0.01, t1 - t0)));
+      const cur = from + (target - from) * frac;
+      el.textContent = format(cur, digits);
+      el.classList.add('is-solving');
+      el.classList.remove('is-solved');
+    }
+  }
+  for (const part of board.querySelectorAll('.lcb-part[data-part-at]')) {
+    const tAt = Number(part.dataset.partAt || 0);
+    part.classList.toggle('is-shown', instant || p >= tAt);
+  }
+  const chips = Array.from(board.querySelectorAll('.lcb-fib-chip[data-chip-at]'));
+  for (let i = 0; i < chips.length; i++) {
+    const chip = chips[i];
+    const tAt = Number(chip.dataset.chipAt || 0);
+    const nextAt = i + 1 < chips.length ? Number(chips[i + 1].dataset.chipAt || 1) : tAt + 0.08;
+    const isTarget = chip.dataset.chipTarget === '1';
+    const shown = instant || p >= tAt;
+    chip.classList.toggle('is-shown', shown);
+    chip.classList.toggle('is-computing', !instant && shown && p < nextAt && !isTarget);
+    chip.classList.toggle('is-locked', shown && isTarget);
+  }
+
+  const steps = Array.from(board.querySelectorAll('.lcb-step[data-lcb-on]'));
+  const pills = Array.from(board.querySelectorAll('.lcb-pill[data-lcb-jump]'));
+  let activeIdx = 0;
+  if (steps.length) {
+    if (instant || p >= 0.999) {
+      activeIdx = steps.length - 1;
+    } else {
+      let hotIdx = -1;
+      let lastOnIdx = 0;
+      for (let i = 0; i < steps.length; i++) {
+        const tOn = Number(steps[i].dataset.lcbOn || 0);
+        const tHot = Number(steps[i].dataset.lcbHot || 2);
+        if (p >= tOn) lastOnIdx = i;
+        if (p >= tOn && p < tHot) hotIdx = i;
+      }
+      activeIdx = hotIdx >= 0 ? hotIdx : lastOnIdx;
+    }
+  }
+  for (const pill of pills) {
+    const idx = Number(pill.dataset.lcbJump);
+    const isActive = idx === activeIdx;
+    pill.classList.toggle('is-active', isActive);
+    pill.classList.toggle('is-done', idx < activeIdx);
+    pill.setAttribute('aria-pressed', String(isActive));
+  }
+  if (Array.isArray(coachLines) && coachLines.length) {
+    const coachEl = board.querySelector('#lcb-coach-text');
+    if (coachEl) {
+      const line = coachLines[Math.min(activeIdx, coachLines.length - 1)] || coachLines[0] || '';
+      if (coachEl.dataset.lastLine !== line) {
+        coachEl.dataset.lastLine = line;
+        coachEl.innerHTML = line;
+      }
+    }
+  }
+}
+

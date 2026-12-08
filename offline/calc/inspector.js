@@ -318,14 +318,14 @@ function inspect(current, result) {
     : `<strong data-count="${fBeta}" data-count-beat="evaluate" data-digits="4">${format(fBeta, 4)}</strong>`;
 
   const updateNote = reuseOut
-    ? `<p class="insp-note"><span class="reuse-chip">↻ Reused next</span> x = ${format(reuseOut.value)} becomes step ${k + 1}'s ${reuseOut.to === 'alpha' ? 'α' : 'β'} — only 1 new evaluation needed.</p>`
+    ? `<p class="insp-note"><span class="reuse-chip">↻ Reused next</span> x = ${format(reuseOut.value)} becomes Iteration ${k + 1}'s ${reuseOut.to === 'alpha' ? 'α' : 'β'} — only 1 new evaluation needed.</p>`
     : final
       ? `<p class="insp-note is-converged">✓ Converged: minimizer x* ≈ ${format((after.a + after.b) / 2)} · width ${format(width)} ≤ ε (${format(input.tolerance)}).</p>`
       : `<p class="insp-note">Next iteration uses p<sub>N</sub> = 1/2 − ε<sub>1</sub> so points stay distinct.</p>`;
 
   return `${stepperHtml}
     <div class="insp-card">
-      <span class="label-chip">STEP ${k}</span>
+      <span class="label-chip">ITERATION ${k}</span>
       <div class="stage-panel" data-stage="1">
         <h3 class="insp-card-title">Compute ratios</h3>
         <p class="insp-card-desc">${ratioDesc}</p>

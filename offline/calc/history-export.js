@@ -53,7 +53,7 @@ function renderHistory() {
     element('empty').hidden = true;
     populateResultStrip();
     if (typeof syncExportButtons === 'function') syncExportButtons();
-    else element('export').disabled = !tableRows.length;
+    else if (element('export')) element('export').disabled = !tableRows.length;
     return;
   }
 
@@ -71,7 +71,7 @@ function renderHistory() {
   element('empty').hidden = steps.length > 0;
   populateResultStrip();
   if (typeof syncExportButtons === 'function') syncExportButtons();
-  else element('export').disabled = !steps.length;
+  else if (element('export')) element('export').disabled = !steps.length;
 }
 
 function revealActiveRow() {
@@ -129,7 +129,7 @@ function syncStepUi() {
 
   element('progress').textContent = `${step} / ${count}`;
   element('plot-step').textContent = step
-    ? (isGss ? `Iteration ${step - 1} (${step}/${count})` : `Step ${step} of ${count}`)
+    ? (isGss ? `Iteration ${step - 1} (${step}/${count})` : `Iteration ${step} of ${count}`)
     : 'Initial interval';
 
   element('chart').setAttribute('aria-label', `Objective plot. Current interval ${interval(before)}. Retained interval ${interval(after)}.`);
@@ -139,7 +139,8 @@ function syncStepUi() {
 
   const approxBar = element('gss-approx-bar');
   if (approxBar) {
-    approxBar.hidden = !(showAllRows || step >= count);
+    const stepDone = count === 0 || (step >= count && elapsed >= getTimeline(step).total - 1);
+    approxBar.hidden = !(showAllRows || stepDone);
   }
 
   let visibleRows = 0;

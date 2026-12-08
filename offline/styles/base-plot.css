@@ -101,6 +101,14 @@ h1.brand-name {
 input[aria-invalid="true"] {
   border-color: var(--danger);
 }
+input::placeholder {
+  color: var(--muted);
+  opacity: .36;
+  font-style: italic;
+}
+:root[data-theme="dark"] input::placeholder {
+  opacity: .32;
+}
 .workspace[data-stale="true"] #plot-panel,
 .workspace[data-stale="true"] .visualizer,
 .workspace[data-stale="true"] .plot-panel,

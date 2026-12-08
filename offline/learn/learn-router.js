@@ -34,6 +34,6 @@ element('learn-next').onclick = () => {
 };
 element('learn-play').onclick = () => activeLearnHandler().togglePlay();
 element('learn-replay-all').onclick = () => activeLearnHandler().replayAll();
-element('learn-use-lecture').onclick = () => activeLearnHandler().setSource('lecture');
-element('learn-use-calc').onclick = () => activeLearnHandler().setSource('calc');
+if (element('learn-use-lecture')) element('learn-use-lecture').onclick = () => activeLearnHandler().setSource('lecture');
+if (element('learn-use-calc')) element('learn-use-calc').onclick = () => activeLearnHandler().setSource('calc');
 
