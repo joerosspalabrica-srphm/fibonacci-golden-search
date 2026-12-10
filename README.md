@@ -1,4 +1,4 @@
-# Fibonacci Search Lab
+# Fibonacci and Golder Section Search Lab
 
 An interactive calculator and visualizer for the Fibonacci Search Method in one-dimensional minimization. It uses React, TypeScript, Tailwind CSS, Framer Motion, Math.js, KaTeX, and SVG.
 
