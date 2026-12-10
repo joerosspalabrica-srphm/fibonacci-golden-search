@@ -3,10 +3,9 @@ import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 import test from 'node:test';
 import vm from 'node:vm';
-import { excelPackage, excelSheet, excelStyles } from '../src/excel-template.ts';
 import { buildGssExcelExport } from '../src/gss-excel-export.ts';
 import { fibonacciSearch } from '../src/math/fibonacci.ts';
-import { interval } from '../src/math/format.ts';
+import { format, interval } from '../src/math/format.ts';
 import { goldenSectionSearch } from '../src/math/gss.ts';
 import { createXlsxArchive } from '../src/xlsx-archive.ts';
 
@@ -17,12 +16,12 @@ const fibExportSrc = stripTypeScriptTypes(
   .replace(/^import [^\n]*\r?\n/gm, '')
   .replace(/^export\s+/gm, '');
 const fibExportCtx = vm.createContext({
+  format,
   interval,
-  excelPackage,
-  excelSheet,
-  excelStyles,
   createXlsxArchive,
   Math,
+  Number,
+  Set,
   String,
   URL,
   setTimeout,
@@ -36,12 +35,10 @@ const example9 = x => 3 * x * x - 6 * x + 5;
 async function unzipStored(blob) {
   const buf = Buffer.from(await blob.arrayBuffer());
   assert.ok(buf.length >= 22, 'ZIP archive must be at least 22 bytes');
-  // Local file header signature: PK\x03\x04
   assert.equal(buf[0], 0x50);
   assert.equal(buf[1], 0x4b);
   assert.equal(buf[2], 0x03);
   assert.equal(buf[3], 0x04);
-  // End of Central Directory signature: PK\x05\x06
   const eocdOffset = buf.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
   assert.ok(eocdOffset >= 0, 'ZIP must contain EOCD signature');
 
@@ -64,7 +61,7 @@ async function unzipStored(blob) {
   return entries;
 }
 
-test('Fibonacci Excel export builds valid XLSX archive matching lecture preset', async () => {
+test('Fibonacci Excel export builds Blueprint Blue XLSX with live formulas, <= stopping rule, and no frozen pane', async () => {
   const result = fibonacciSearch({ a: 0, b: 2, tolerance: 0.3, perturbation: 0.1 }, quartic);
   const blob = buildExcelExport(result, 'x^4 - 14x^3 + 60x^2 - 70x');
   assert.equal(blob.type, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
@@ -74,16 +71,23 @@ test('Fibonacci Excel export builds valid XLSX archive matching lecture preset',
     assert.ok(files.has(required), `missing OPC part ${required}`);
   }
   assert.match(files.get('xl/workbook.xml'), /name="Fibonacci Search"/);
+  assert.match(files.get('xl/styles.xml'), /FF145BC5/); // Blueprint Blue theme
 
   const sheet = files.get('xl/worksheets/sheet1.xml');
+  assert.doesNotMatch(sheet, /state="frozen"/); // No freeze-pane scrolling effect
   assert.match(sheet, /f\(x\) = x\^4 - 14x\^3 \+ 60x\^2 - 70x/);
-  assert.match(sheet, /\[0, 2\]/);
   assert.match(sheet, /\[0\.7, 1\]/);
   assert.match(sheet, /<v>-24\.33984375<\/v>/);
-  assert.match(sheet, /Keep left/);
-  assert.match(sheet, /Keep right/);
-  assert.match(sheet, /<row r="18"/);
-  assert.doesNotMatch(sheet, /<f[\s>]/);
+  // Live Excel formulas
+  assert.match(sheet, /<f>1-D15\/D14<\/f>/);
+  assert.match(sheet, /<f>\(1-D18\/D17\)-\$C\$10<\/f>/);
+  assert.match(sheet, /<f>G14\+I14\*\(H14-G14\)<\/f>/);
+  assert.match(sheet, /<f>J14\^4-14\*J14\^3\+60\*J14\^2-70\*J14<\/f>/);
+  assert.match(sheet, /<f>IF\(L14&lt;M14,G14,J14\)<\/f>/);
+  assert.match(sheet, /<f>IF\(N14&lt;=\$C\$9,"STOP","CONTINUE"\)<\/f>/);
+  assert.match(sheet, /<f>\(G18\+H18\)\/2<\/f>/);
+  assert.match(sheet, /<v>STOP<\/v>/);
+  assert.match(sheet, /<v>CONTINUE<\/v>/);
 });
 
 test('Fibonacci Excel export handles zero-iteration converged interval', async () => {
@@ -91,33 +95,42 @@ test('Fibonacci Excel export handles zero-iteration converged interval', async (
   const files = await unzipStored(buildExcelExport(result, 'x^2'));
   const sheet = files.get('xl/worksheets/sheet1.xml');
   assert.match(sheet, /The initial interval already meets the tolerance\./);
+  assert.match(sheet, /<f>IF\(N14&lt;=\$C\$9,"STOP","CONTINUE"\)<\/f>/);
 });
 
-test('Golden Section Excel export builds valid XLSX for Example 9 Minimization & Maximization', async () => {
+test('Golden Section Excel export builds Golden Amber XLSX with live formulas, <= stopping rule, and no frozen pane', async () => {
   const minRes = goldenSectionSearch({ a: 0.5, b: 2, tolerance: 0.1, goal: 'min' }, example9);
   const minBlob = buildGssExcelExport(minRes, '3*x^2 - 6*x + 5');
   assert.equal(minBlob.type, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
 
   const minFiles = await unzipStored(minBlob);
   assert.match(minFiles.get('xl/workbook.xml'), /name="Golden Section Search"/);
+  assert.match(minFiles.get('xl/styles.xml'), /FFB45309/); // Golden Amber theme
+
   const minSheet = minFiles.get('xl/worksheets/sheet1.xml');
-  assert.match(minSheet, /GOLDEN SECTION SEARCH — MINIMIZATION/);
-  assert.match(minSheet, /Find the minimizer of f\(x\) = 3\*x\^2 - 6\*x \+ 5/);
+  assert.doesNotMatch(minSheet, /state="frozen"/); // No freeze-pane scrolling effect
+  assert.match(minSheet, /Golden Section Search Method — MINIMIZATION/);
+  assert.match(minSheet, /f\(x\) = 3\*x\^2 - 6\*x \+ 5/);
   assert.match(minSheet, /Approx\. minimizer/);
-  assert.match(minSheet, /CONTINUE/);
-  assert.match(minSheet, /STOP/);
   assert.match(minSheet, /\[0\.937694, 1\.021286\]/);
-  assert.match(minSheet, /Iteration 6/);
-  assert.doesNotMatch(minSheet, /<f[\s>]/);
+  assert.match(minSheet, /6 iterations/);
+  // Live Excel formulas
+  assert.match(minSheet, /<f>\(3-SQRT\(5\)\)\/2<\/f>/);
+  assert.match(minSheet, /<f>C14\+\$C\$10\*\(D14-C14\)<\/f>/);
+  assert.match(minSheet, /<f>C14\+\(1-\$C\$10\)\*\(D14-C14\)<\/f>/);
+  assert.match(minSheet, /<f>3\*E14\^2-6\*E14\+5<\/f>/);
+  assert.match(minSheet, /<f>IF\(G14&lt;H14,C14,E14\)<\/f>/);
+  assert.match(minSheet, /<f>IF\(I14&lt;=\$C\$9,"STOP","CONTINUE"\)<\/f>/);
+  assert.match(minSheet, /<v>STOP<\/v>/);
+  assert.match(minSheet, /<v>CONTINUE<\/v>/);
 
   const maxRes = goldenSectionSearch({ a: 0.5, b: 2, tolerance: 0.1, goal: 'max' }, x => -example9(x));
   const maxFiles = await unzipStored(buildGssExcelExport(maxRes, '-(3*x^2 - 6*x + 5)'));
   const maxSheet = maxFiles.get('xl/worksheets/sheet1.xml');
-  assert.match(maxSheet, /GOLDEN SECTION SEARCH — MAXIMIZATION/);
-  assert.match(maxSheet, /Find the maximizer of/);
+  assert.match(maxSheet, /Golden Section Search Method — MAXIMIZATION/);
   assert.match(maxSheet, /Approx\. maximizer/);
-  assert.match(maxSheet, /STOP/);
-  assert.doesNotMatch(maxSheet, /<f[\s>]/);
+  assert.match(maxSheet, /<f>IF\(G14&gt;H14,C14,E14\)<\/f>/);
+  assert.match(maxSheet, /<f>IF\(I14&lt;=\$C\$9,"STOP","CONTINUE"\)<\/f>/);
 });
 
 test('Both Excel exporters XML-escape <, >, & and prevent formula injection on objective cells', async () => {
@@ -126,12 +139,12 @@ test('Both Excel exporters XML-escape <, >, & and prevent formula injection on o
   const fibRes = fibonacciSearch({ a: 0, b: 2, tolerance: 0.3, perturbation: 0.1 }, quartic);
   const fibSheet = (await unzipStored(buildExcelExport(fibRes, malicious))).get('xl/worksheets/sheet1.xml');
   assert.doesNotMatch(fibSheet, /<script>/);
-  assert.doesNotMatch(fibSheet, /<f[\s>]/);
-  assert.match(fibSheet, /<c r="D4" s="8" t="str"><v>f\(x\) = =SUM\(A1:A5\) &amp; &lt;script&gt;alert\(1\)&lt;\/script&gt; &gt; 0<\/v><\/c>/);
+  assert.doesNotMatch(fibSheet, /<f>[^<]*SUM\(/);
+  assert.match(fibSheet, /<c r="D4" s="5" t="inlineStr"><is><t xml:space="preserve">f\(x\) = =SUM\(A1:A5\) &amp; &lt;script&gt;alert\(1\)&lt;\/script&gt; &gt; 0<\/t><\/is><\/c>/);
 
   const gssRes = goldenSectionSearch({ a: 0.5, b: 2, tolerance: 0.1, goal: 'min' }, example9);
   const gssSheet = (await unzipStored(buildGssExcelExport(gssRes, malicious))).get('xl/worksheets/sheet1.xml');
   assert.doesNotMatch(gssSheet, /<script>/);
-  assert.doesNotMatch(gssSheet, /<f[\s>]/);
-  assert.match(gssSheet, /<c r="B5" s="6" t="inlineStr"><is><t xml:space="preserve">f\(x\) = =SUM\(A1:A5\) &amp; &lt;script&gt;alert\(1\)&lt;\/script&gt; &gt; 0<\/t><\/is><\/c>/);
+  assert.doesNotMatch(gssSheet, /<f>[^<]*SUM\(/);
+  assert.match(gssSheet, /<c r="D4" s="5" t="inlineStr"><is><t xml:space="preserve">f\(x\) = =SUM\(A1:A5\) &amp; &lt;script&gt;alert\(1\)&lt;\/script&gt; &gt; 0<\/t><\/is><\/c>/);
 });
