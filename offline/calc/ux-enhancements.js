@@ -333,82 +333,85 @@ function welcomeSlidesData() {
   const ferrarizSvg = typeof renderGameCharacterSvg === 'function' ? renderGameCharacterSvg('gss', 'excited') : '';
   return [
     {
-      pill: '1 · Welcome',
-      badge: 'Welcome · Step 1 of 4',
-      title: 'Master 1D Optimization Visually',
-      desc: 'Explore Fibonacci Search and Golden Section Search with live animated plots, classroom-paced tutorials, interactive slicing games, and head-to-head races.',
-      chips: ['Calculator Lab', 'Learn Tutorial', 'Game Arena', 'Head-to-Head Race'],
+      title: 'An Interactive Optimization Tool',
+      desc: 'Find the approximate minimizer or maximizer x* of polynomial and mathematical functions over an interval [a₀, b₀] within tolerance ε.',
+      anchor: `
+        <div class="welcome-methods">
+          <div class="welcome-method-row">
+            <span class="welcome-method-title"><span class="welcome-method-sym is-fib">ƒ</span> Fibonacci Search Method</span>
+            <span class="welcome-method-math">p<sub>k</sub> = 1 &minus; F<sub>N&minus;(k&minus;1)</sub> / F<sub>N&minus;(k&minus;2)</sub> &nbsp;&middot;&nbsp; N planned iterations using &epsilon;<sub>1</sub></span>
+          </div>
+          <div class="welcome-method-row">
+            <span class="welcome-method-title"><span class="welcome-method-sym is-gss">φ</span> Golden Section Search Method</span>
+            <span class="welcome-method-math">p = (3 &minus; &radic;5) / 2 &approx; 0.382 &nbsp;&middot;&nbsp; constant ratio until b<sub>k</sub> &minus; a<sub>k</sub> &lt; &epsilon;</span>
+          </div>
+        </div>`,
       visual: `
         <div class="welcome-hosts">
-          <div class="welcome-host-box is-fib">
+          <div class="welcome-host-col is-fib">
             <div class="welcome-host-svg">${geminoSvg}</div>
             <strong>Prof. Gemino</strong>
-            <span>Fibonacci Search (ƒ)</span>
+            <span>Fibonacci Search</span>
+            <em>F<sub>n</sub></em>
           </div>
-          <div class="welcome-host-box is-gss">
+          <div class="welcome-host-col is-gss">
             <div class="welcome-host-svg">${ferrarizSvg}</div>
             <strong>Prof. Ferrariz</strong>
-            <span>Golden Section (φ)</span>
+            <span>Golden Section</span>
+            <em>p &approx; 0.382</em>
           </div>
         </div>`,
     },
     {
-      pill: '2 · Calculator',
-      badge: 'Calculator Lab · Step 2 of 4',
-      title: 'Type Any Function — Watch Every Iteration',
-      desc: 'Start from a blank setup or 1-click Quick Load presets. Type polynomials, sin/cos, exp/ln, or Excel formulas using the Visual Math Keypad.',
-      bullets: [
-        'Hover anywhere on the curve like Desmos for live (x, f(x)) coordinates.',
-        'Reveal iterations 1-by-1 (or click Show all) with explicit x* and f(x*).',
-        'Export real Excel (.xlsx) workbooks with live formulas or Print / Save as PDF.',
-      ],
+      title: 'Solve Step by Step on a Live Plot',
+      desc: 'Enter f(x), bounds [a₀, b₀], and tolerance ε to watch each bracket narrow in real time — complete with an iteration table and Excel or PDF solution sheet.',
+      anchor: `<div class="welcome-spec-strip">Compare f(&alpha;<sub>k</sub>) vs. f(&beta;<sub>k</sub>) &nbsp;&rarr;&nbsp; discard invalid sub-interval &nbsp;&rarr;&nbsp; report x* and f(x*)</div>`,
       visual: `
-        <div class="welcome-mini-card">
-          <strong>Visual Math Keypad &amp; Live Preview</strong>
-          <div class="welcome-mini-math">f(x) = x<sup>4</sup> &minus; 14x<sup>3</sup> + 60x<sup>2</sup> &minus; 70x</div>
-        </div>
-        <div class="welcome-mini-card">
-          <strong>Explicit Result Summary Strip</strong>
-          <div class="welcome-mini-math">x* = <strong>0.862500</strong> &nbsp;&middot;&nbsp; f(x*) = <strong>&minus;24.169896</strong></div>
-        </div>`,
+        <svg class="welcome-schematic-svg" viewBox="0 0 320 210" fill="none" aria-hidden="true">
+          <rect x="34" y="22" width="176" height="150" fill="var(--keep-fill)"/>
+          <rect x="210" y="22" width="84" height="150" fill="var(--discard-fill)"/>
+          <line x1="34" y1="22" x2="34" y2="172" stroke="var(--panel-line)" stroke-width="1.3"/>
+          <line x1="34" y1="172" x2="294" y2="172" stroke="var(--panel-line)" stroke-width="1.3"/>
+          <path d="M34 46 Q130 198 294 34" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round"/>
+          <line x1="126" y1="123" x2="126" y2="172" stroke="var(--accent)" stroke-width="1.3" stroke-dasharray="4 3"/>
+          <line x1="210" y1="92" x2="210" y2="172" stroke="var(--beta)" stroke-width="1.3" stroke-dasharray="4 3"/>
+          <circle cx="126" cy="123" r="5" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/>
+          <circle cx="210" cy="92" r="5" fill="var(--beta)" stroke="var(--surface)" stroke-width="2"/>
+          <circle cx="152" cy="126" r="5.5" fill="var(--success)" stroke="var(--surface)" stroke-width="2"/>
+          <text x="34" y="188" font-size="11" fill="var(--muted)">a₀</text>
+          <text x="126" y="188" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent)">α₁</text>
+          <text x="210" y="188" text-anchor="middle" font-size="11" font-weight="700" fill="var(--beta)">β₁</text>
+          <text x="294" y="188" text-anchor="end" font-size="11" fill="var(--muted)">b₀</text>
+          <text x="152" y="114" text-anchor="middle" font-size="11" font-weight="700" fill="var(--success)">x*</text>
+        </svg>`,
     },
     {
-      pill: '3 · Learn',
-      badge: 'Learn Tutorial · Step 3 of 4',
-      title: 'Animated Chalkboard With Live-Solving Numbers',
-      desc: 'Switch to Learn Mode to see exactly HOW each method works — at a comfortable classroom pace with speed controls and clickable sub-steps.',
-      bullets: [
-        'Watch the Telescoping Reduction Factor cancel intermediate Fibonacci terms.',
-        'See numbers roll live into place as formulas substitute step-by-step.',
-        'Test your intuition on Step 3 (Compare & Predict) before unlocking the verdict.',
-      ],
+      title: 'Guided 5-Step Classroom Walkthrough',
+      desc: 'Follow Prof. Gemino or Prof. Ferrariz through the exact CCS 239 derivation — from selecting N and computing Fₙ to checking the stopping condition.',
+      anchor: `<div class="welcome-spec-strip">F<sub>N+1</sub> &ge; (b<sub>0</sub> &minus; a<sub>0</sub>)(1 + 2&epsilon;<sub>1</sub>) / &epsilon; &nbsp;|&nbsp; b<sub>k</sub> &minus; a<sub>k</sub> &lt; &epsilon;</div>`,
       visual: `
-        <div class="welcome-mini-card">
-          <strong>Telescoping Reduction Factor</strong>
-          <div class="welcome-mini-math">F<sub>4</sub>/F<sub>5</sub> &middot; F<sub>3</sub>/F<sub>4</sub> &middot; F<sub>2</sub>/F<sub>3</sub> &middot; (1+2&epsilon;<sub>1</sub>)/2 = <strong>(1+2&epsilon;<sub>1</sub>)/F<sub>5</sub></strong></div>
-        </div>
-        <div class="welcome-mini-card is-gss">
-          <strong>Golden Ratio Self-Similarity</strong>
-          <div class="welcome-mini-math">p<sup>2</sup> &minus; 3p + 1 = 0 &nbsp;&rArr;&nbsp; <strong>p = (3 &minus; &radic;5)/2 &approx; 0.382</strong></div>
-        </div>`,
+        <ol class="welcome-spine">
+          <li><span class="welcome-spine-num">01</span><span><strong>Bracket</strong> <em>[a<sub>0</sub>, b<sub>0</sub>] &amp; &epsilon;</em></span></li>
+          <li><span class="welcome-spine-num">02</span><span><strong>Plan Ratio</strong> <em>F<sub>n</sub> or p &approx; 0.382</em></span></li>
+          <li><span class="welcome-spine-num">03</span><span><strong>Evaluate</strong> <em>f(&alpha;<sub>k</sub>) vs. f(&beta;<sub>k</sub>)</em></span></li>
+          <li><span class="welcome-spine-num">04</span><span><strong>Narrow Interval</strong> <em>reuse 1 point</em></span></li>
+          <li><span class="welcome-spine-num">05</span><span><strong>Converge</strong> <em>report x* &amp; f(x*)</em></span></li>
+        </ol>`,
     },
     {
-      pill: '4 · Game & Race',
-      badge: 'Interactive Arena · Step 4 of 4',
-      title: 'Play the Slicing Game or Race Both Methods',
-      desc: 'Challenge yourself in Game Mode with music, sound effects, and formula cutscenes — or pit Prof. Gemino against Prof. Ferrariz in Head-to-Head Race Mode!',
-      bullets: [
-        'Game Mode: Choose which side to discard each step and earn S/A/B ranks.',
-        'Race Mode: Watch Fibonacci and Golden Section shrink the same curve side-by-side with live iteration tables.',
-      ],
+      title: 'Test Your Intuition and Compare Methods',
+      desc: 'Choose which sub-interval to discard in interactive practice rounds, or run Fibonacci Search and Golden Section Search side by side on the same f(x).',
+      anchor: `<div class="welcome-spec-strip">Same f(x), same [a<sub>0</sub>, b<sub>0</sub>], same &epsilon; &nbsp;&rarr;&nbsp; compare iterations and final width</div>`,
       visual: `
-        <div class="welcome-mini-card">
-          <strong>Game Arena · Prof. Gemino &amp; Prof. Ferrariz</strong>
-          <div class="welcome-mini-math">✂ Slice brackets · ↻ Reuse Combo · ★ Rank S</div>
-        </div>
-        <div class="welcome-mini-card is-gss">
-          <strong>Head-to-Head Race Mode</strong>
-          <div class="welcome-mini-math">Fibonacci vs. Golden Section · Side-by-Side Tables</div>
+        <div class="welcome-race-bars">
+          <div class="welcome-race-row">
+            <span>Fibonacci Search <small>F<sub>N+1</sub> planned</small></span>
+            <div class="welcome-race-track"><div class="welcome-race-keep is-fib"></div></div>
+          </div>
+          <div class="welcome-race-row">
+            <span>Golden Section <small>p &approx; 0.382</small></span>
+            <div class="welcome-race-track"><div class="welcome-race-keep is-gss"></div></div>
+          </div>
         </div>`,
     },
   ];
@@ -417,37 +420,34 @@ function welcomeSlidesData() {
 function renderWelcomeSlide() {
   const stage = element('welcome-stage');
   const stepsBox = element('welcome-steps');
+  const counterEl = element('welcome-counter');
   const prevBtn = element('welcome-prev-btn');
   const nextBtn = element('welcome-next-btn');
   if (!stage || !stepsBox) return;
   const slides = welcomeSlidesData();
   const s = slides[welcomeSlideIdx] || slides[0];
 
-  const chipsHtml = s.chips
-    ? `<div class="welcome-chips">${s.chips.map(c => `<span class="welcome-chip">${escapeHtml(c)}</span>`).join('')}</div>`
-    : '';
-  const bulletsHtml = s.bullets
-    ? `<ul class="welcome-bullets">${s.bullets.map(b => `<li>${escapeHtml(b)}</li>`).join('')}</ul>`
-    : '';
-
   stage.innerHTML = `
     <div class="welcome-slide">
       <div class="welcome-copy">
-        <span class="welcome-slide-badge">${escapeHtml(s.badge)}</span>
         <h2 id="welcome-title">${escapeHtml(s.title)}</h2>
         <p>${escapeHtml(s.desc)}</p>
-        ${chipsHtml}
-        ${bulletsHtml}
+        <div class="welcome-divider"></div>
+        ${s.anchor}
       </div>
       <div class="welcome-visual">${s.visual}</div>
     </div>`;
 
-  stepsBox.innerHTML = slides.map((item, i) =>
-    `<button type="button" class="welcome-step-pill" data-welcome-idx="${i}"${i === welcomeSlideIdx ? ' aria-current="step"' : ''}>${escapeHtml(item.pill)}</button>`
+  if (counterEl) {
+    counterEl.textContent = `0${welcomeSlideIdx + 1} / 0${slides.length}`;
+  }
+
+  stepsBox.innerHTML = slides.map((_, i) =>
+    `<button type="button" class="welcome-step-bar${i < welcomeSlideIdx ? ' is-done' : ''}" data-welcome-idx="${i}" aria-label="Slide ${i + 1} of ${slides.length}"${i === welcomeSlideIdx ? ' aria-current="step"' : ''}></button>`
   ).join('');
 
   if (prevBtn) prevBtn.disabled = welcomeSlideIdx === 0;
-  if (nextBtn) nextBtn.textContent = welcomeSlideIdx === slides.length - 1 ? 'Enter Lab →' : 'Next →';
+  if (nextBtn) nextBtn.textContent = welcomeSlideIdx === slides.length - 1 ? 'Open Tool →' : 'Next →';
 }
 
 function openWelcomeTour(startIdx = 0) {

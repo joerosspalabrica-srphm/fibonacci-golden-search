@@ -476,21 +476,20 @@
 </div>
 <!-- Full-Screen 4-Step Welcome / Introductory Onboarding Overlay -->
 <div class="welcome-overlay" id="welcome-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="welcome-title">
-  <div class="welcome-bg-decor" aria-hidden="true">
-    <span class="welcome-bg-fib">F₀=1 · F₁=1 · F₂=2 · F₃=3 · F₄=5 · F₅=8 · F₆=13 · F₇=21</span>
-    <span class="welcome-bg-phi">φ = (3 − √5)/2 ≈ 0.381966</span>
-  </div>
   <div class="welcome-card">
     <div class="welcome-top">
-      <span class="welcome-kicker">CCS 239 · OPTIMIZATION THEORY LAB</span>
+      <span class="welcome-kicker">CCS 239 · OPTIMIZATION THEORY AND APPLICATION</span>
       <div class="welcome-top-right">
         <label class="welcome-dont-show"><input id="welcome-dont-show" type="checkbox" /> Don't show again</label>
-        <button class="button secondary welcome-skip-btn" id="welcome-skip-btn" type="button">Skip ⏭</button>
+        <button class="button secondary welcome-skip-btn" id="welcome-skip-btn" type="button">Skip</button>
       </div>
     </div>
     <div class="welcome-stage" id="welcome-stage"></div>
     <div class="welcome-footer">
-      <div class="welcome-steps" id="welcome-steps" role="group" aria-label="Welcome tour steps"></div>
+      <div class="welcome-progress">
+        <span class="welcome-counter" id="welcome-counter">01 / 04</span>
+        <div class="welcome-steps" id="welcome-steps" role="group" aria-label="Welcome tour slides"></div>
+      </div>
       <div class="welcome-nav-btns">
         <button class="button secondary" id="welcome-prev-btn" type="button">← Back</button>
         <button class="button primary" id="welcome-next-btn" type="button">Next →</button>
