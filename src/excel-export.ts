@@ -88,7 +88,7 @@ function fibExprToExcel(rawExpr: string, cellRef: string): string | null {
       let j = i + 1;
       while (j < s.length && /[A-Za-z0-9_]/.test(s[j])) j++;
       const low = s.slice(i, j).toLowerCase();
-      if (low === 'x' || low === 'pi' || low === 'e' || FIB_EXCEL_FUNCS[low]) {
+      if (low === 'x' || low === 'pi' || low === 'e' || Object.hasOwn(FIB_EXCEL_FUNCS, low)) {
         tokens.push({ type: 'id', val: low });
       } else {
         return null;
@@ -108,7 +108,7 @@ function fibExprToExcel(rawExpr: string, cellRef: string): string | null {
   for (let idx = 0; idx < tokens.length; idx++) {
     const cur = tokens[idx];
     const prev = idx > 0 ? tokens[idx - 1] : null;
-    const prevIsVal = prev && (prev.type === 'num' || prev.type === 'rp' || (prev.type === 'id' && !FIB_EXCEL_FUNCS[prev.val]));
+    const prevIsVal = prev && (prev.type === 'num' || prev.type === 'rp' || (prev.type === 'id' && !Object.hasOwn(FIB_EXCEL_FUNCS, prev.val)));
     const curStartsVal = cur.type === 'id' || cur.type === 'lp' || cur.type === 'num';
     if (prevIsVal && curStartsVal && !(prev.type === 'num' && cur.type === 'num')) {
       out.push('*');
@@ -117,7 +117,7 @@ function fibExprToExcel(rawExpr: string, cellRef: string): string | null {
       if (cur.val === 'x') out.push(cellRef);
       else if (cur.val === 'pi') out.push('PI()');
       else if (cur.val === 'e') out.push('EXP(1)');
-      else if (FIB_EXCEL_FUNCS[cur.val]) out.push(FIB_EXCEL_FUNCS[cur.val]);
+      else if (Object.hasOwn(FIB_EXCEL_FUNCS, cur.val)) out.push(FIB_EXCEL_FUNCS[cur.val]);
       else return null;
     } else {
       out.push(cur.val);
@@ -225,12 +225,17 @@ const fibStaticPackage: Record<string, string> = {
   'xl/styles.xml': fibWorkbookStyles,
 };
 
-export function buildExcelExport(result: SearchResult, expression: string) {
+export function buildExcelExport(result: SearchResult, expression: string, evaluate?: (x: number) => number) {
   const { input, plan, steps, finalInterval, finalWidth } = result;
   const N = plan.count;
   const finalRow = 14 + N;
   const approxX = (finalInterval.a + finalInterval.b) / 2;
-  const approxF = steps.length > 0 ? Math.min(steps[steps.length - 1].fAlpha, steps[steps.length - 1].fBeta) : 0;
+  let exactF: number | null = null;
+  if (typeof evaluate === 'function') {
+    const val = evaluate(approxX);
+    if (Number.isFinite(val)) exactF = val;
+  }
+  const fallbackF = steps.length > 0 ? Math.min(steps[steps.length - 1].fAlpha, steps[steps.length - 1].fBeta) : 0;
   const rows: string[] = [];
 
   // Row 2: Merged Blueprint Blue Title Banner (B2:O2)
@@ -318,8 +323,10 @@ export function buildExcelExport(result: SearchResult, expression: string) {
         fibStrCell('F10', 'Objective f(x*)', 4) +
         fibEmptyCell('G10', 4) +
         (fOptFormula
-          ? fibFormulaCell('H10', fOptFormula, approxF, 15)
-          : fibNumCell('H10', approxF, 15)) +
+          ? (exactF !== null
+            ? fibFormulaCell('H10', fOptFormula, exactF, 15)
+            : `<c r="H10" s="15"><f>${fibXmlEscape(fOptFormula)}</f></c>`)
+          : fibNumCell('H10', exactF ?? fallbackF, 15)) +
         fibEmptyCell('I10', 15),
     ),
   );

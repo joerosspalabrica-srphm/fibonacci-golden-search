@@ -7,6 +7,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "build:offline": "node offline/build-offline.mjs Fibonacci_Search_Lab_Offline.html",
+    "build:pwa": "node offline/build-offline.mjs docs/index.html --pwa",
     "preview": "vite preview",
     "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test tests/*.test.mjs"
   },

@@ -88,7 +88,7 @@ function gssExprToExcel(rawExpr: string, cellRef: string): string | null {
       let j = i + 1;
       while (j < s.length && /[A-Za-z0-9_]/.test(s[j])) j++;
       const low = s.slice(i, j).toLowerCase();
-      if (low === 'x' || low === 'pi' || low === 'e' || GSS_EXCEL_FUNCS[low]) {
+      if (low === 'x' || low === 'pi' || low === 'e' || Object.hasOwn(GSS_EXCEL_FUNCS, low)) {
         tokens.push({ type: 'id', val: low });
       } else {
         return null;
@@ -108,7 +108,7 @@ function gssExprToExcel(rawExpr: string, cellRef: string): string | null {
   for (let idx = 0; idx < tokens.length; idx++) {
     const cur = tokens[idx];
     const prev = idx > 0 ? tokens[idx - 1] : null;
-    const prevIsVal = prev && (prev.type === 'num' || prev.type === 'rp' || (prev.type === 'id' && !GSS_EXCEL_FUNCS[prev.val]));
+    const prevIsVal = prev && (prev.type === 'num' || prev.type === 'rp' || (prev.type === 'id' && !Object.hasOwn(GSS_EXCEL_FUNCS, prev.val)));
     const curStartsVal = cur.type === 'id' || cur.type === 'lp' || cur.type === 'num';
     if (prevIsVal && curStartsVal && !(prev.type === 'num' && cur.type === 'num')) {
       out.push('*');
@@ -117,7 +117,7 @@ function gssExprToExcel(rawExpr: string, cellRef: string): string | null {
       if (cur.val === 'x') out.push(cellRef);
       else if (cur.val === 'pi') out.push('PI()');
       else if (cur.val === 'e') out.push('EXP(1)');
-      else if (GSS_EXCEL_FUNCS[cur.val]) out.push(GSS_EXCEL_FUNCS[cur.val]);
+      else if (Object.hasOwn(GSS_EXCEL_FUNCS, cur.val)) out.push(GSS_EXCEL_FUNCS[cur.val]);
       else return null;
     } else {
       out.push(cur.val);

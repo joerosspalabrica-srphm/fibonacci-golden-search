@@ -148,3 +148,17 @@ test('Both Excel exporters XML-escape <, >, & and prevent formula injection on o
   assert.doesNotMatch(gssSheet, /<f>[^<]*SUM\(/);
   assert.match(gssSheet, /<c r="D4" s="5" t="inlineStr"><is><t xml:space="preserve">f\(x\) = =SUM\(A1:A5\) &amp; &lt;script&gt;alert\(1\)&lt;\/script&gt; &gt; 0<\/t><\/is><\/c>/);
 });
+
+test('Excel exporters reject prototype properties (constructor, __proto__) and cache exact f(x*) in H10', async () => {
+  const fibRes = fibonacciSearch({ a: 0, b: 2, tolerance: 0.3, perturbation: 0.05 }, quartic);
+  const fibWithEval = (await unzipStored(buildExcelExport(fibRes, 'x^4 - 14x^3 + 60x^2 - 70x', quartic))).get('xl/worksheets/sheet1.xml');
+  assert.match(fibWithEval, /<c r="H10" s="15"><f>H9\^4-14\*H9\^3\+60\*H9\^2-70\*H9<\/f><v>-24\.1698964599609/);
+
+  for (const protoPayload of ['constructor', '__proto__']) {
+    const fibProto = (await unzipStored(buildExcelExport(fibRes, protoPayload))).get('xl/worksheets/sheet1.xml');
+    assert.doesNotMatch(fibProto, /<f>[^<]*(Object|native code|\[object)/);
+    const gssRes = goldenSectionSearch({ a: 0.5, b: 2, tolerance: 0.1, goal: 'min' }, example9);
+    const gssProto = (await unzipStored(buildGssExcelExport(gssRes, protoPayload))).get('xl/worksheets/sheet1.xml');
+    assert.doesNotMatch(gssProto, /<f>[^<]*(Object|native code|\[object)/);
+  }
+});

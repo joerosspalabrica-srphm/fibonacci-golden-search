@@ -225,7 +225,6 @@ const script = compactJs([
   transpile('math/run.ts'),
   transpile('plot-motion.ts'),
   transpile('animation-timeline.ts'),
-  transpile('excel-template.ts'),
   transpile('xlsx-archive.ts'),
   transpile('excel-export.ts'),
   transpile('gss-excel-export.ts'),
