@@ -335,17 +335,6 @@ function welcomeSlidesData() {
     {
       title: 'An Interactive Optimization Tool',
       desc: 'Find the approximate minimizer or maximizer x* of polynomial and mathematical functions over an interval [a₀, b₀] within tolerance ε.',
-      anchor: `
-        <div class="welcome-methods">
-          <div class="welcome-method-row">
-            <span class="welcome-method-title"><span class="welcome-method-sym is-fib">ƒ</span> Fibonacci Search Method</span>
-            <span class="welcome-method-math">p<sub>k</sub> = 1 &minus; F<sub>N&minus;(k&minus;1)</sub> / F<sub>N&minus;(k&minus;2)</sub> &nbsp;&middot;&nbsp; N planned iterations using &epsilon;<sub>1</sub></span>
-          </div>
-          <div class="welcome-method-row">
-            <span class="welcome-method-title"><span class="welcome-method-sym is-gss">φ</span> Golden Section Search Method</span>
-            <span class="welcome-method-math">p = (3 &minus; &radic;5) / 2 &approx; 0.382 &nbsp;&middot;&nbsp; constant ratio until b<sub>k</sub> &minus; a<sub>k</sub> &lt; &epsilon;</span>
-          </div>
-        </div>`,
       visual: `
         <div class="welcome-hosts">
           <div class="welcome-host-col is-fib">
@@ -365,52 +354,61 @@ function welcomeSlidesData() {
     {
       title: 'Solve Step by Step on a Live Plot',
       desc: 'Enter f(x), bounds [a₀, b₀], and tolerance ε to watch each bracket narrow in real time — complete with an iteration table and Excel or PDF solution sheet.',
-      anchor: `<div class="welcome-spec-strip">Compare f(&alpha;<sub>k</sub>) vs. f(&beta;<sub>k</sub>) &nbsp;&rarr;&nbsp; discard invalid sub-interval &nbsp;&rarr;&nbsp; report x* and f(x*)</div>`,
       visual: `
         <svg class="welcome-schematic-svg" viewBox="0 0 320 210" fill="none" aria-hidden="true">
-          <rect x="34" y="22" width="176" height="150" fill="var(--keep-fill)"/>
-          <rect x="210" y="22" width="84" height="150" fill="var(--discard-fill)"/>
+          <rect class="w-plot-keep" x="34" y="22" width="176" height="150" fill="var(--keep-fill)"/>
+          <rect class="w-plot-discard" x="210" y="22" width="84" height="150" fill="var(--discard-fill)"/>
           <line x1="34" y1="22" x2="34" y2="172" stroke="var(--panel-line)" stroke-width="1.3"/>
           <line x1="34" y1="172" x2="294" y2="172" stroke="var(--panel-line)" stroke-width="1.3"/>
-          <path d="M34 46 Q130 198 294 34" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round"/>
-          <line x1="126" y1="123" x2="126" y2="172" stroke="var(--accent)" stroke-width="1.3" stroke-dasharray="4 3"/>
-          <line x1="210" y1="92" x2="210" y2="172" stroke="var(--beta)" stroke-width="1.3" stroke-dasharray="4 3"/>
-          <circle cx="126" cy="123" r="5" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/>
-          <circle cx="210" cy="92" r="5" fill="var(--beta)" stroke="var(--surface)" stroke-width="2"/>
-          <circle cx="152" cy="126" r="5.5" fill="var(--success)" stroke="var(--surface)" stroke-width="2"/>
+          <path class="w-plot-curve" d="M34 46 Q130 198 294 34" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round"/>
+          <line class="w-plot-guide-a" x1="126" y1="123" x2="126" y2="172" stroke="var(--accent)" stroke-width="1.3" stroke-dasharray="4 3"/>
+          <line class="w-plot-guide-b" x1="210" y1="92" x2="210" y2="172" stroke="var(--beta)" stroke-width="1.3" stroke-dasharray="4 3"/>
+          <circle class="w-plot-pt-a" cx="126" cy="123" r="5" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/>
+          <circle class="w-plot-pt-b" cx="210" cy="92" r="5" fill="var(--beta)" stroke="var(--surface)" stroke-width="2"/>
+          <circle class="w-plot-star-ring" cx="152" cy="126" r="10" stroke="var(--success)" stroke-width="1.6" fill="none"/>
+          <circle class="w-plot-star" cx="152" cy="126" r="5.5" fill="var(--success)" stroke="var(--surface)" stroke-width="2"/>
           <text x="34" y="188" font-size="11" fill="var(--muted)">a₀</text>
-          <text x="126" y="188" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent)">α₁</text>
-          <text x="210" y="188" text-anchor="middle" font-size="11" font-weight="700" fill="var(--beta)">β₁</text>
+          <text class="w-plot-lbl-a" x="126" y="188" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent)">α₁</text>
+          <text class="w-plot-lbl-b" x="210" y="188" text-anchor="middle" font-size="11" font-weight="700" fill="var(--beta)">β₁</text>
           <text x="294" y="188" text-anchor="end" font-size="11" fill="var(--muted)">b₀</text>
-          <text x="152" y="114" text-anchor="middle" font-size="11" font-weight="700" fill="var(--success)">x*</text>
+          <text class="w-plot-star-lbl" x="152" y="112" text-anchor="middle" font-size="11" font-weight="700" fill="var(--success)">x*</text>
         </svg>`,
     },
     {
-      title: 'Guided 5-Step Classroom Walkthrough',
+      title: 'Learn the Method Step by Step',
       desc: 'Follow Prof. Gemino or Prof. Ferrariz through the exact CCS 239 derivation — from selecting N and computing Fₙ to checking the stopping condition.',
-      anchor: `<div class="welcome-spec-strip">F<sub>N+1</sub> &ge; (b<sub>0</sub> &minus; a<sub>0</sub>)(1 + 2&epsilon;<sub>1</sub>) / &epsilon; &nbsp;|&nbsp; b<sub>k</sub> &minus; a<sub>k</sub> &lt; &epsilon;</div>`,
       visual: `
         <ol class="welcome-spine">
-          <li><span class="welcome-spine-num">01</span><span><strong>Bracket</strong> <em>[a<sub>0</sub>, b<sub>0</sub>] &amp; &epsilon;</em></span></li>
-          <li><span class="welcome-spine-num">02</span><span><strong>Plan Ratio</strong> <em>F<sub>n</sub> or p &approx; 0.382</em></span></li>
-          <li><span class="welcome-spine-num">03</span><span><strong>Evaluate</strong> <em>f(&alpha;<sub>k</sub>) vs. f(&beta;<sub>k</sub>)</em></span></li>
-          <li><span class="welcome-spine-num">04</span><span><strong>Narrow Interval</strong> <em>reuse 1 point</em></span></li>
-          <li><span class="welcome-spine-num">05</span><span><strong>Converge</strong> <em>report x* &amp; f(x*)</em></span></li>
+          <li style="--i:0"><span class="welcome-spine-num">01</span><span><strong>Bracket</strong> <em>[a<sub>0</sub>, b<sub>0</sub>] &amp; &epsilon;</em></span></li>
+          <li style="--i:1"><span class="welcome-spine-num">02</span><span><strong>Plan Ratio</strong> <em>F<sub>n</sub> or p &approx; 0.382</em></span></li>
+          <li style="--i:2"><span class="welcome-spine-num">03</span><span><strong>Evaluate</strong> <em>f(&alpha;<sub>k</sub>) vs. f(&beta;<sub>k</sub>)</em></span></li>
+          <li style="--i:3"><span class="welcome-spine-num">04</span><span><strong>Narrow Interval</strong> <em>reuse 1 point</em></span></li>
+          <li style="--i:4"><span class="welcome-spine-num">05</span><span><strong>Converge</strong> <em>report x* &amp; f(x*)</em></span></li>
         </ol>`,
     },
     {
       title: 'Test Your Intuition and Compare Methods',
       desc: 'Choose which sub-interval to discard in interactive practice rounds, or run Fibonacci Search and Golden Section Search side by side on the same f(x).',
-      anchor: `<div class="welcome-spec-strip">Same f(x), same [a<sub>0</sub>, b<sub>0</sub>], same &epsilon; &nbsp;&rarr;&nbsp; compare iterations and final width</div>`,
       visual: `
         <div class="welcome-race-bars">
           <div class="welcome-race-row">
             <span>Fibonacci Search <small>F<sub>N+1</sub> planned</small></span>
-            <div class="welcome-race-track"><div class="welcome-race-keep is-fib"></div></div>
+            <div class="welcome-race-track">
+              <div class="welcome-race-target" aria-hidden="true"></div>
+              <div class="welcome-race-keep is-fib"></div>
+            </div>
           </div>
           <div class="welcome-race-row">
             <span>Golden Section <small>p &approx; 0.382</small></span>
-            <div class="welcome-race-track"><div class="welcome-race-keep is-gss"></div></div>
+            <div class="welcome-race-track">
+              <div class="welcome-race-target" aria-hidden="true"></div>
+              <div class="welcome-race-keep is-gss"></div>
+            </div>
+          </div>
+          <div class="welcome-race-legend" aria-hidden="true">
+            <span>a₀</span>
+            <span class="is-star">x*</span>
+            <span>b₀</span>
           </div>
         </div>`,
     },
@@ -432,8 +430,6 @@ function renderWelcomeSlide() {
       <div class="welcome-copy">
         <h2 id="welcome-title">${escapeHtml(s.title)}</h2>
         <p>${escapeHtml(s.desc)}</p>
-        <div class="welcome-divider"></div>
-        ${s.anchor}
       </div>
       <div class="welcome-visual">${s.visual}</div>
     </div>`;
@@ -447,12 +443,13 @@ function renderWelcomeSlide() {
   ).join('');
 
   if (prevBtn) prevBtn.disabled = welcomeSlideIdx === 0;
-  if (nextBtn) nextBtn.textContent = welcomeSlideIdx === slides.length - 1 ? 'Open Tool →' : 'Next →';
+  if (nextBtn) nextBtn.textContent = welcomeSlideIdx === slides.length - 1 ? 'Tour Workspace →' : 'Next →';
 }
 
 function openWelcomeTour(startIdx = 0) {
   const overlay = element('welcome-overlay');
   if (!overlay) return;
+  closeSpotlightTour();
   welcomeSlideIdx = startIdx;
   const chk = element('welcome-dont-show');
   if (chk) chk.checked = Boolean(safeStorageGet(WELCOME_STORAGE_KEY, false));
@@ -461,7 +458,7 @@ function openWelcomeTour(startIdx = 0) {
   element('welcome-next-btn')?.focus();
 }
 
-function closeWelcomeTour() {
+function closeWelcomeTour(launchSpotlight = false) {
   const overlay = element('welcome-overlay');
   if (!overlay) return;
   const chk = element('welcome-dont-show');
@@ -469,13 +466,409 @@ function closeWelcomeTour() {
     safeStorageSet(WELCOME_STORAGE_KEY, true);
   }
   overlay.hidden = true;
+  if (launchSpotlight) {
+    openSpotlightTour(0);
+  }
+}
+
+// ── Interactive Workspace Spotlight Tour (Prof. Gemino / Prof. Ferrariz) ──
+const GSS_TOUR_SEEN_KEY = 'fibLab.gssTourSeen.v1';
+const LEARN_TOUR_SEEN_KEY = 'fibLab.learnTourSeen.v1';
+const GAME_TOUR_SEEN_KEY = 'fibLab.gameTourSeen.v1';
+const RACE_TOUR_SEEN_KEY = 'fibLab.raceTourSeen.v1';
+let spotlightIdx = 0;
+let spotlightHost = 'fib';
+let spotlightScope = 'calc';
+let spotlightResizeHandler = null;
+let gssTourTimer = null;
+let learnTourTimer = null;
+let gameTourTimer = null;
+let raceTourTimer = null;
+
+function spotlightStepsData(host = spotlightHost, scope = spotlightScope) {
+  if (scope === 'race') {
+    return [
+      {
+        selector: '#race .race-setup-bar',
+        host: 'fib',
+        mood: 'excited',
+        placement: 'bottom',
+        title: 'Race Setup & Prediction',
+        body: 'Enter any f(x), pick a preset, or click 🎲 Random Race — and bet on Prof. Gemino, Prof. Ferrariz, or a Tie before you start!',
+      },
+      {
+        selector: '#race .race-controls',
+        host: 'gss',
+        mood: 'happy',
+        placement: 'bottom',
+        title: 'Playback, Speed & Lead Tracker',
+        body: 'Play the synchronized race, step backward or forward, adjust speed (0.5×, 1×, 2×), and watch the live lead tracker.',
+      },
+      {
+        selector: '#race .race-lanes',
+        host: 'fib',
+        mood: 'thinking',
+        placement: 'top',
+        title: 'Side-by-Side Race Lanes',
+        body: 'Watch Fibonacci Search and Golden Section Search narrow the exact same interval [a₀, b₀] side by side with live professor reactions.',
+      },
+      {
+        selector: '#race #race-fib-table-wrap',
+        host: 'gss',
+        mood: 'victory',
+        placement: 'top',
+        title: 'Progressive Iteration Tables',
+        body: 'Compare every iteration row by row below each lane — and see who finishes first with the tightest bracket!',
+      },
+    ];
+  }
+  if (scope === 'game') {
+    const isGss = host === 'gss';
+    return [
+      {
+        selector: '#game-diff-tiers',
+        host,
+        mood: 'excited',
+        placement: 'bottom',
+        title: 'Pick a Difficulty Tier',
+        body: isGss
+          ? 'Welcome to Golden Section Game Mode! Click Easy (1.0×), Medium (1.25×), or Difficult (1.5×) to roll a fresh random unimodal function — click again anytime for a new round!'
+          : 'Welcome to Fibonacci Game Mode! Click Easy (1.0×), Medium (1.25×), or Difficult (1.5×) to roll a fresh random unimodal function — click again anytime for a new round!',
+      },
+      {
+        selector: '#game-form-grid',
+        host,
+        mood: 'happy',
+        placement: 'right',
+        title: 'Custom Function & Bounds',
+        body: isGss
+          ? 'Want your own challenge? Type any f(x), bounds [a₀, b₀], and tolerance ε here — standard math and Excel formulas both work.'
+          : 'Want your own challenge? Type any f(x), bounds [a₀, b₀], tolerance ε, and ε₁ here — standard math and Excel formulas both work.',
+      },
+      {
+        selector: '#game .game-preview-box',
+        host,
+        mood: 'thinking',
+        placement: 'top',
+        title: 'Live Terrain Preview',
+        body: 'Inspect the curve over [a₀, b₀] before launching so you can preview the terrain and planned iterations.',
+      },
+      {
+        selector: '#game .game-setup-footer',
+        host,
+        mood: 'celebrate',
+        placement: 'top',
+        title: 'Interactive Slice & Start Mission',
+        body: 'Keep Interactive Slice Mode checked to choose which side to discard yourself for combos and S-rank, then click Start Mission!',
+      },
+    ];
+  }
+  if (scope === 'learn') {
+    const isGss = host === 'gss';
+    return [
+      {
+        selector: '#learn .learn-steps',
+        host,
+        mood: 'happy',
+        placement: 'right',
+        title: 'Tutorial Steps',
+        body: isGss
+          ? 'Welcome to Learn Mode! Follow the 5 Golden Section steps in order — or click any step here to jump straight to it.'
+          : 'Welcome to Learn Mode! Follow the 5 Fibonacci Search steps in order — or click any step here to jump straight to it.',
+      },
+      {
+        selector: '#learn .learn-stage',
+        host,
+        mood: 'thinking',
+        placement: 'left',
+        title: 'Animated Tutorial Board',
+        body: 'Watch every formula and number solve step by step in real time. Click any step block or sub-step pill to jump directly to that part.',
+      },
+      {
+        selector: '#learn .learn-stage-bar',
+        host,
+        mood: 'happy',
+        placement: 'top',
+        title: 'Playback & Speed Controls',
+        body: 'Play or pause the animation, replay all steps, adjust pacing (0.5×, 1×, 2×), or move between Previous and Next steps.',
+      },
+      {
+        selector: '#learn .learn-sidebar',
+        host,
+        mood: 'celebrate',
+        placement: 'left',
+        title: 'Formula & Interactive Controls',
+        body: isGss
+          ? 'Adjust the interval [a₀, b₀], tolerance ε, or ratio p here and watch the entire Golden Section derivation update live!'
+          : 'Adjust the interval [a₀, b₀], tolerance ε, and ε₁ here and watch the entire Fibonacci derivation update live!',
+      },
+    ];
+  }
+  if (host === 'gss') {
+    return [
+      {
+        selector: '#setup-panel',
+        panel: 'setup',
+        host: 'gss',
+        mood: 'happy',
+        placement: 'right',
+        title: 'Golden Section Set-up',
+        body: 'Welcome to Golden Section Search! Choose Minimize or Maximize, enter f(x), bounds [a₀, b₀], and tolerance ε — no ε₁ is needed since p ≈ 0.382 stays constant.',
+      },
+      {
+        selector: '#plot-panel',
+        panel: 'plot',
+        host: 'gss',
+        mood: 'thinking',
+        placement: 'left',
+        title: 'Live Plot',
+        body: 'Watch f(x), interior points αₖ and βₖ, and each 38.2% interval reduction animate in real time. Hover anywhere on the curve to inspect values.',
+      },
+      {
+        selector: '#inspector-panel',
+        panel: 'inspector',
+        host: 'gss',
+        mood: 'excited',
+        placement: 'left',
+        title: 'Step-by-Step Breakdown',
+        body: 'Follow each Golden Section iteration here — constant ratio p = (3 − √5)/2, evaluations f(αₖ) vs. f(βₖ), and which sub-interval is retained.',
+      },
+      {
+        selector: '.transport',
+        panel: 'plot',
+        host: 'gss',
+        mood: 'happy',
+        placement: 'top',
+        title: 'Playback & Timeline',
+        body: 'Use Play, Next, or Previous to step through the search at your own pace, adjust the speed, or scrub the timeline to any iteration.',
+      },
+      {
+        selector: '#history-panel',
+        panel: 'history',
+        host: 'gss',
+        mood: 'excited',
+        placement: 'top',
+        title: 'Iteration Table & Exports',
+        body: 'Every Golden Section iteration records here until bₖ − aₖ ≤ ε, then reveals x* and f(x*) — ready to print as PDF or export to Excel.',
+      },
+      {
+        selector: '.header-inner',
+        panel: 'plot',
+        host: 'gss',
+        mood: 'celebrate',
+        placement: 'bottom',
+        title: 'Switch Methods or Modes',
+        body: 'Switch back to Fibonacci Search anytime, or jump into Learn, Game, and Race modes up here. Enjoy Golden Section Search!',
+      },
+    ];
+  }
+  return [
+    {
+      selector: '#setup-panel',
+      panel: 'setup',
+      host: 'fib',
+      mood: 'happy',
+      placement: 'right',
+      title: 'Set-up Panel',
+      body: 'Welcome to Fibonacci Search! Start here by entering your function f(x), interval [a₀, b₀], tolerance ε, and ε₁ — or pick a Quick Load preset and press Calculate.',
+    },
+    {
+      selector: '#plot-panel',
+      panel: 'plot',
+      host: 'fib',
+      mood: 'thinking',
+      placement: 'left',
+      title: 'Live Plot',
+      body: 'Here is the live plot! Watch f(x), trial points αₖ and βₖ, and the shaded retained and discarded intervals animate in real time — hover anywhere to inspect values.',
+    },
+    {
+      selector: '#inspector-panel',
+      panel: 'inspector',
+      host: 'fib',
+      mood: 'excited',
+      placement: 'left',
+      title: 'Step-by-Step Breakdown',
+      body: 'Follow the exact CCS 239 calculations for the active iteration here — Fibonacci ratios pₖ, evaluations f(αₖ) vs. f(βₖ), and which sub-interval gets kept.',
+    },
+    {
+      selector: '.transport',
+      panel: 'plot',
+      host: 'fib',
+      mood: 'happy',
+      placement: 'top',
+      title: 'Playback & Timeline',
+      body: 'Use Play, Next, or Previous to step through the search at your own pace, adjust the speed, or scrub the timeline directly to any iteration.',
+    },
+    {
+      selector: '#history-panel',
+      panel: 'history',
+      host: 'fib',
+      mood: 'excited',
+      placement: 'top',
+      title: 'Iteration Table & Exports',
+      body: 'Every iteration records here row by row. When the search converges, x* and f(x*) appear below — ready to print as PDF or export to Excel.',
+    },
+    {
+      selector: '.header-inner',
+      panel: 'plot',
+      host: 'fib',
+      mood: 'celebrate',
+      placement: 'bottom',
+      title: 'Methods & Workspace Modes',
+      body: 'Click Golden Section up here to meet Prof. Ferrariz, or explore Learn, Game, and Race modes anytime. You are all set!',
+    },
+  ];
+}
+
+function positionSpotlightStep() {
+  const tour = element('spotlight-tour');
+  const hole = element('spotlight-hole');
+  const card = element('spotlight-card');
+  if (!tour || tour.hidden || !hole || !card) return;
+  const steps = spotlightStepsData();
+  const s = steps[spotlightIdx] || steps[0];
+  const target = document.querySelector(s.selector);
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const pad = 6;
+  const gap = 16;
+
+  if (target) {
+    let rect = target.getBoundingClientRect();
+    if (rect.bottom > vh - 12 || rect.top < 12) {
+      target.scrollIntoView({ behavior: 'auto', block: 'center', inline: 'nearest' });
+      rect = target.getBoundingClientRect();
+    }
+    const top = Math.min(Math.max(4, rect.top - pad), vh - 40);
+    const left = Math.min(Math.max(4, rect.left - pad), vw - 48);
+    const width = Math.min(vw - left - 4, rect.width + pad * 2);
+    const height = Math.min(vh - top - 4, rect.height + pad * 2);
+    hole.style.top = `${top}px`;
+    hole.style.left = `${left}px`;
+    hole.style.width = `${Math.max(40, width)}px`;
+    hole.style.height = `${Math.max(32, height)}px`;
+
+    // Measure card dimensions after content render
+    const cw = card.offsetWidth || 350;
+    const ch = card.offsetHeight || 210;
+    let cTop = top;
+    let cLeft = left;
+
+    if (s.placement === 'right' && rect.right + gap + cw <= vw - 12) {
+      cLeft = rect.right + gap;
+      cTop = rect.top + 18;
+    } else if (s.placement === 'left' && rect.left - gap - cw >= 12) {
+      cLeft = rect.left - gap - cw;
+      cTop = rect.top + 18;
+    } else if (s.placement === 'top' && rect.top - gap - ch >= 12) {
+      cTop = rect.top - gap - ch;
+      cLeft = rect.left + (rect.width - cw) / 2;
+    } else if (s.placement === 'bottom' && rect.bottom + gap + ch <= vh - 12) {
+      cTop = rect.bottom + gap;
+      cLeft = rect.left + (rect.width - cw) / 2;
+    } else if (rect.bottom + gap + ch <= vh - 12) {
+      cTop = rect.bottom + gap;
+      cLeft = rect.left + (rect.width - cw) / 2;
+    } else if (rect.top - gap - ch >= 12) {
+      cTop = rect.top - gap - ch;
+      cLeft = rect.left + (rect.width - cw) / 2;
+    } else {
+      cTop = vh - ch - 18;
+      cLeft = vw - cw - 18;
+    }
+
+    cTop = Math.min(Math.max(12, cTop), Math.max(12, vh - ch - 12));
+    cLeft = Math.min(Math.max(12, cLeft), Math.max(12, vw - cw - 12));
+
+    card.style.top = `${Math.round(cTop)}px`;
+    card.style.left = `${Math.round(cLeft)}px`;
+  }
+}
+
+function renderSpotlightStep() {
+  const steps = spotlightStepsData();
+  const s = steps[spotlightIdx] || steps[0];
+  const portrait = element('spotlight-portrait');
+  const kicker = element('spotlight-kicker');
+  const title = element('spotlight-title');
+  const body = element('spotlight-body');
+  const dots = element('spotlight-dots');
+  const prevBtn = element('spotlight-prev-btn');
+  const nextBtn = element('spotlight-next-btn');
+
+  // Ensure mobile workspace panel tab shows the target element
+  const ws = element('workspace');
+  if (ws && s.panel) {
+    ws.dataset.panel = s.panel;
+  }
+
+  const tour = element('spotlight-tour');
+  const host = s.host === 'gss' ? 'gss' : 'fib';
+  const hostName = host === 'gss' ? 'PROF. FERRARIZ' : 'PROF. GEMINO';
+  if (tour) tour.dataset.host = host;
+
+  if (portrait) {
+    portrait.innerHTML = typeof renderGameCharacterSvg === 'function' ? renderGameCharacterSvg(host, s.mood || 'happy') : '';
+  }
+  if (kicker) kicker.textContent = `${hostName} · 0${spotlightIdx + 1} / 0${steps.length}`;
+  if (title) title.textContent = s.title;
+  if (body) body.textContent = s.body;
+  if (dots) {
+    dots.innerHTML = steps.map((_, i) =>
+      `<span class="spotlight-dot${i === spotlightIdx ? ' is-active' : i < spotlightIdx ? ' is-done' : ''}"></span>`
+    ).join('');
+  }
+  if (prevBtn) prevBtn.disabled = spotlightIdx === 0;
+  if (nextBtn) nextBtn.textContent = spotlightIdx === steps.length - 1 ? 'Start Exploring ✓' : 'Next →';
+
+  requestAnimationFrame(positionSpotlightStep);
+}
+
+function openSpotlightTour(startIdx = 0, hostOverride = null, scopeOverride = 'calc') {
+  const tour = element('spotlight-tour');
+  if (!tour) return;
+  const shell = element('app-shell');
+  spotlightScope = scopeOverride === 'learn' || scopeOverride === 'game' || scopeOverride === 'race' ? scopeOverride : 'calc';
+  // Switch to target workspace so all panels are visible
+  if (spotlightScope === 'calc' && shell && shell.dataset.view !== 'lab') {
+    element('lab-nav')?.click();
+  }
+  spotlightHost = hostOverride || (shell?.dataset.method === 'gss' ? 'gss' : 'fib');
+  spotlightIdx = startIdx;
+  tour.hidden = false;
+  renderSpotlightStep();
+  element('spotlight-next-btn')?.focus();
+
+  if (!spotlightResizeHandler) {
+    spotlightResizeHandler = () => positionSpotlightStep();
+    window.addEventListener('resize', spotlightResizeHandler);
+  }
+}
+
+function closeSpotlightTour() {
+  const tour = element('spotlight-tour');
+  if (!tour || tour.hidden) return;
+  if (spotlightScope === 'learn') {
+    safeStorageSet(LEARN_TOUR_SEEN_KEY, true);
+  } else if (spotlightScope === 'game') {
+    safeStorageSet(GAME_TOUR_SEEN_KEY, true);
+  } else if (spotlightScope === 'race') {
+    safeStorageSet(RACE_TOUR_SEEN_KEY, true);
+  } else if (spotlightHost === 'gss') {
+    safeStorageSet(GSS_TOUR_SEEN_KEY, true);
+  }
+  tour.hidden = true;
+  if (spotlightResizeHandler) {
+    window.removeEventListener('resize', spotlightResizeHandler);
+    spotlightResizeHandler = null;
+  }
 }
 
 function initWelcomeTour() {
   const overlay = element('welcome-overlay');
   if (!overlay) return;
 
-  element('welcome-skip-btn')?.addEventListener('click', closeWelcomeTour);
+  element('welcome-skip-btn')?.addEventListener('click', () => closeWelcomeTour(false));
   element('welcome-prev-btn')?.addEventListener('click', () => {
     if (welcomeSlideIdx > 0) {
       welcomeSlideIdx--;
@@ -488,7 +881,7 @@ function initWelcomeTour() {
       welcomeSlideIdx++;
       renderWelcomeSlide();
     } else {
-      closeWelcomeTour();
+      closeWelcomeTour(true);
     }
   });
   element('welcome-steps')?.addEventListener('click', ev => {
@@ -499,11 +892,104 @@ function initWelcomeTour() {
   });
   element('intro-tour-btn')?.addEventListener('click', () => openWelcomeTour(0));
 
+  // Trigger Prof. Ferrariz's Golden Section Spotlight Tour on first click of Golden Section mode
+  document.querySelector('#method-switch button[data-method="gss"]')?.addEventListener('click', () => {
+    if (safeStorageGet(GSS_TOUR_SEEN_KEY, false)) return;
+    if (gssTourTimer) clearTimeout(gssTourTimer);
+    const delay = document.documentElement.dataset.motion === 'instant' ? 60 : 720;
+    gssTourTimer = setTimeout(() => {
+      gssTourTimer = null;
+      const shell = element('app-shell');
+      const welcome = element('welcome-overlay');
+      if (shell && shell.dataset.method === 'gss' && shell.dataset.view === 'lab' && (!welcome || welcome.hidden)) {
+        openSpotlightTour(0, 'gss', 'calc');
+      }
+    }, delay);
+  });
+
+  // Trigger Learn Mode Spotlight Tour on first click of Learn tab
+  element('learn-nav')?.addEventListener('click', () => {
+    if (safeStorageGet(LEARN_TOUR_SEEN_KEY, false)) return;
+    if (learnTourTimer) clearTimeout(learnTourTimer);
+    const delay = document.documentElement.dataset.motion === 'instant' ? 60 : 720;
+    learnTourTimer = setTimeout(() => {
+      learnTourTimer = null;
+      const shell = element('app-shell');
+      const welcome = element('welcome-overlay');
+      if (shell && shell.dataset.view === 'learn' && (!welcome || welcome.hidden)) {
+        openSpotlightTour(0, shell.dataset.method === 'gss' ? 'gss' : 'fib', 'learn');
+      }
+    }, delay);
+  });
+
+  // Trigger Game Mode Spotlight Tour on first click of Game tab
+  element('game-nav')?.addEventListener('click', () => {
+    if (safeStorageGet(GAME_TOUR_SEEN_KEY, false)) return;
+    if (gameTourTimer) clearTimeout(gameTourTimer);
+    const delay = document.documentElement.dataset.motion === 'instant' ? 60 : 880;
+    gameTourTimer = setTimeout(() => {
+      gameTourTimer = null;
+      const shell = element('app-shell');
+      const welcome = element('welcome-overlay');
+      const setup = element('game-setup');
+      if (shell && shell.dataset.view === 'game' && setup && !setup.hidden && (!welcome || welcome.hidden)) {
+        openSpotlightTour(0, shell.dataset.method === 'gss' ? 'gss' : 'fib', 'game');
+      }
+    }, delay);
+  });
+
+  // Trigger Race Mode Spotlight Tour on first click of Race tab
+  element('race-nav')?.addEventListener('click', () => {
+    if (safeStorageGet(RACE_TOUR_SEEN_KEY, false)) return;
+    if (raceTourTimer) clearTimeout(raceTourTimer);
+    const delay = document.documentElement.dataset.motion === 'instant' ? 60 : 620;
+    raceTourTimer = setTimeout(() => {
+      raceTourTimer = null;
+      const shell = element('app-shell');
+      const welcome = element('welcome-overlay');
+      if (shell && shell.dataset.view === 'race' && (!welcome || welcome.hidden)) {
+        openSpotlightTour(0, 'fib', 'race');
+      }
+    }, delay);
+  });
+
+  // Spotlight tour controls
+  element('spotlight-skip-btn')?.addEventListener('click', closeSpotlightTour);
+  element('spotlight-prev-btn')?.addEventListener('click', () => {
+    if (spotlightIdx > 0) {
+      spotlightIdx--;
+      renderSpotlightStep();
+    }
+  });
+  element('spotlight-next-btn')?.addEventListener('click', () => {
+    const total = spotlightStepsData().length;
+    if (spotlightIdx < total - 1) {
+      spotlightIdx++;
+      renderSpotlightStep();
+    } else {
+      closeSpotlightTour();
+    }
+  });
+
   document.addEventListener('keydown', ev => {
+    const tour = element('spotlight-tour');
+    if (tour && !tour.hidden) {
+      if (ev.key === 'Escape') {
+        ev.preventDefault();
+        closeSpotlightTour();
+      } else if (ev.key === 'ArrowRight') {
+        ev.preventDefault();
+        element('spotlight-next-btn')?.click();
+      } else if (ev.key === 'ArrowLeft') {
+        ev.preventDefault();
+        element('spotlight-prev-btn')?.click();
+      }
+      return;
+    }
     if (overlay.hidden) return;
     if (ev.key === 'Escape') {
       ev.preventDefault();
-      closeWelcomeTour();
+      closeWelcomeTour(false);
     } else if (ev.key === 'ArrowRight') {
       ev.preventDefault();
       element('welcome-next-btn')?.click();

@@ -147,7 +147,7 @@ function inspectGss(current, result) {
       <div class="insp-card">
         <span class="label-chip">START · ${isMax ? 'MAX' : 'MIN'}</span>
         <h3 class="insp-card-title">Initial interval</h3>
-        <p class="insp-card-desc">${result.steps.length ? 'Press Play or Next to begin Iteration 0.' : 'The starting width already satisfies b − a < ε.'}</p>
+        <p class="insp-card-desc">${result.steps.length ? 'Press Play or Next to begin Iteration 0.' : 'The starting width already satisfies b − a ≤ ε.'}</p>
         <div class="insp-formula-box"><span>[a<sub>0</sub>, b<sub>0</sub>] = ${interval(input)}</span></div>
       </div>
       <div class="insp-state-card">
@@ -200,7 +200,7 @@ function inspectGss(current, result) {
   const updateNote = reuseOut
     ? `<p class="insp-note"><span class="reuse-chip">↻ Reused next</span> x = ${format(reuseOut.value)} becomes ${reuseOut.to === 'alpha' ? `a<sub>${sub + 1}</sub>` : `b<sub>${sub + 1}</sub>`} in Iteration ${iteration + 1} — only 1 new evaluation!</p>`
     : final
-      ? `<p class="insp-note is-converged">✓ STOP: ${optWord} x* ≈ ${format((after.a + after.b) / 2)} · width ${format(width)} &lt; ε (${format(input.tolerance)}).</p>`
+      ? `<p class="insp-note is-converged">✓ STOP: ${optWord} x* ≈ ${format((after.a + after.b) / 2)} · width ${format(width)} &le; ε (${format(input.tolerance)}).</p>`
       : '';
 
   return `${stepperHtml}

@@ -70,6 +70,43 @@ const GAME_MISSIONS = {
 
 const GAME_INPUT_IDS = ['game-fx', 'game-a', 'game-b', 'game-tol', 'game-eps1'];
 
+const GAME_DIFFICULTIES = {
+  easy: { key: 'easy', label: 'EASY', mult: 1.0, multLabel: '1.0×', minSteps: 3, maxSteps: 4 },
+  medium: { key: 'medium', label: 'MEDIUM', mult: 1.25, multLabel: '1.25×', minSteps: 5, maxSteps: 7 },
+  difficult: { key: 'difficult', label: 'DIFFICULT', mult: 1.5, multLabel: '1.5×', minSteps: 8, maxSteps: 12 },
+};
+
+const GAME_DIFF_SPEECH = {
+  fib: {
+    easy: [
+      'Warm-up round! A clean quadratic bowl — just 3–4 Fibonacci slices to trap the minimum.',
+      'Easy tier locked! Crisp integer bounds and generous ε — perfect for practicing your bracket cuts.',
+    ],
+    medium: [
+      'Stepping it up! Expect an asymmetric curve and 5–7 Fibonacci slices — rack up those Reuse Combos for 1.25× score!',
+      'Medium challenge! Smooth asymmetric terrain ahead — watch how pₖ tightens every step.',
+    ],
+    difficult: [
+      'Difficult mode! Razor-thin ε on a subtle valley — 8–12 precision Fibonacci cuts for a 1.5× score bonus!',
+      'Boss-level precision! Tight tolerance and a sneaky curve — stay sharp for 8–12 Fibonacci iterations!',
+    ],
+  },
+  gss: {
+    easy: [
+      'Warm-up round! Smooth quadratic terrain — 3–4 Golden Section shrinks at constant ratio p ≈ 0.382.',
+      'Easy tier ready! Clean integer bounds so you can watch point reuse kick in effortlessly.',
+    ],
+    medium: [
+      'Medium challenge! Asymmetric curve ahead — 5–7 Golden Section shrinks with a 1.25× score multiplier!',
+      'Turning up the heat! 5–7 shrinks at p = (3 − √5)/2 — every single step saves 1 function evaluation.',
+    ],
+    difficult: [
+      'Difficult tier! Tight ε on a subtle curve — 8–12 Golden Section shrinks for a 1.5× score bonus!',
+      'Precision gauntlet! Watch the golden ratio zoom deep into this curve over 8–12 crisp shrinks!',
+    ],
+  },
+};
+
 const GAME_BLANK_DRAFTS = {
   fib: { expression: '', a: '', b: '', tolerance: '', perturbation: '' },
   gss: { expression: '', a: '', b: '', tolerance: '', goal: 'min' },
@@ -78,6 +115,10 @@ const GAME_BLANK_DRAFTS = {
 const gameState = {
   screen: 'setup', // 'setup' | 'arena'
   missionIdx: { fib: -1, gss: -1 },
+  selectedDifficulty: 'medium',
+  activeDifficulty: null, // null | 'easy' | 'medium' | 'difficult'
+  activeRandomSpeech: '',
+  lastRandomExpr: { fib: '', gss: '' },
   draft: {
     fib: { ...GAME_BLANK_DRAFTS.fib },
     gss: { ...GAME_BLANK_DRAFTS.gss },
@@ -290,12 +331,322 @@ function clearGameSetup() {
   GameAudio.sfx.blip();
   gameState.missionIdx[activeMethod] = -1;
   gameState.isBossMission = false;
+  gameState.activeDifficulty = null;
+  gameState.activeRandomSpeech = '';
   const blank = { ...GAME_BLANK_DRAFTS[activeMethod] };
   gameState.draft[activeMethod] = blank;
-  for (const btn of element('game-mission-grid').querySelectorAll('button[data-mission-idx]')) {
-    btn.setAttribute('aria-pressed', 'false');
-  }
+  syncGameDifficultyButtons();
   gameSetSetupDraft(blank, false);
+}
+
+// ============================================================
+// Guaranteed-Unimodal Random Function Generator (Easy/Med/Diff)
+// ============================================================
+function syncGameDifficultyButtons() {
+  const wrap = element('game-diff-tiers');
+  if (!wrap) return;
+  for (const btn of wrap.querySelectorAll('button[data-game-diff]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.gameDiff === gameState.activeDifficulty));
+  }
+}
+
+function syncGameDiffPill(pillEl, diffKey) {
+  if (!pillEl) return;
+  pillEl.classList.remove('is-easy', 'is-medium', 'is-difficult');
+  const cfg = diffKey ? GAME_DIFFICULTIES[diffKey] : null;
+  if (!cfg) {
+    pillEl.hidden = true;
+    return;
+  }
+  pillEl.textContent = `${cfg.label} · ${cfg.multLabel}`;
+  pillEl.classList.add(`is-${cfg.key}`);
+  pillEl.hidden = false;
+}
+
+function rndPick(arr) {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+function fmtCoeff(n) {
+  const v = Math.abs(n) < 1e-9 ? 0 : Number(n.toFixed(2));
+  return String(v);
+}
+
+function fmtShiftX(h) {
+  const v = Number(h.toFixed(2));
+  if (Math.abs(v) < 1e-9) return 'x';
+  return v > 0 ? `(x - ${fmtCoeff(v)})` : `(x + ${fmtCoeff(-v)})`;
+}
+
+function fmtConstTerm(c) {
+  const v = Number(c.toFixed(2));
+  if (Math.abs(v) < 1e-9) return '';
+  return v > 0 ? ` + ${fmtCoeff(v)}` : ` - ${fmtCoeff(-v)}`;
+}
+
+function verifyGameUnimodal(evaluate, a, b, isMax) {
+  const N = 120;
+  const ys = [];
+  let minY = Infinity;
+  let maxY = -Infinity;
+  let optIdx = 0;
+  for (let i = 0; i <= N; i++) {
+    const x = i === N ? b : a + ((b - a) * i) / N;
+    const y = evaluate(x);
+    if (!Number.isFinite(y)) return false;
+    ys.push(y);
+    if (y < minY) {
+      minY = y;
+      if (!isMax) optIdx = i;
+    }
+    if (y > maxY) {
+      maxY = y;
+      if (isMax) optIdx = i;
+    }
+  }
+  if (maxY - minY < 1e-4) return false;
+  if (optIdx < 4 || optIdx > N - 4) return false;
+  const eps = 1e-9 * Math.max(1, maxY - minY);
+  if (!isMax) {
+    for (let i = 1; i <= optIdx; i++) {
+      if (ys[i] > ys[i - 1] + eps) return false;
+    }
+    for (let i = optIdx + 1; i <= N; i++) {
+      if (ys[i] < ys[i - 1] - eps) return false;
+    }
+  } else {
+    for (let i = 1; i <= optIdx; i++) {
+      if (ys[i] < ys[i - 1] - eps) return false;
+    }
+    for (let i = optIdx + 1; i <= N; i++) {
+      if (ys[i] > ys[i - 1] + eps) return false;
+    }
+  }
+  return true;
+}
+
+function buildRandomCandidate(method, diffKey, isMax) {
+  const isGss = method === 'gss';
+  const wrapGoal = draft => (isGss ? { ...draft, goal: isMax ? 'max' : 'min' } : draft);
+
+  if (diffKey === 'easy') {
+    const width = rndPick([1, 2, 2]);
+    const a = rndPick([-2, -1, 0, 1, 2]);
+    const b = a + width;
+    const h = Number((a + width * rndPick([0.28, 0.35, 0.42, 0.58, 0.65, 0.72])).toFixed(1));
+    const scale = rndPick([1, 1, 1.5, 2, 3, 0.5]);
+    const c = isMax ? rndPick([3, 4, 5, 6, 8]) : rndPick([-3, -2, -1, 1, 2, 3, 4]);
+    const sx = fmtShiftX(h);
+    const term = scale === 1 ? `${sx}^2` : `${fmtCoeff(scale)}*${sx}^2`;
+    const expression = isMax ? `-${term}${fmtConstTerm(c)}` : `${term}${fmtConstTerm(c)}`;
+    const tol = width === 1 ? rndPick(['0.3', '0.32', '0.35']) : rndPick(['0.3', '0.35', '0.4', '0.45']);
+    return wrapGoal({ expression, a: String(a), b: String(b), tolerance: tol, perturbation: '0.1' });
+  }
+
+  if (diffKey === 'medium') {
+    const tpl = rndPick([0, 1, 2, 3]);
+    const tol = rndPick(['0.1', '0.12', '0.15', '0.18', '0.2', '0.22']);
+    if (tpl === 0) {
+      const a = rndPick([0, -1]);
+      const b = a + rndPick([2, 2.5]);
+      const k = rndPick([0.8, 1, 1.2]);
+      const targetX = a + (b - a) * rndPick([0.32, 0.45, 0.58, 0.68]);
+      const m = Number((k * Math.exp(k * targetX)).toFixed(1));
+      const d = rndPick([1, 2, 3]);
+      const expTerm = k === 1 ? 'exp(x)' : `exp(${fmtCoeff(k)}*x)`;
+      const expression = isMax
+        ? `${fmtCoeff(m)}*x - ${expTerm}${fmtConstTerm(d + 2)}`
+        : `${expTerm} - ${fmtCoeff(m)}*x${fmtConstTerm(d)}`;
+      return wrapGoal({ expression, a: String(a), b: String(b), tolerance: tol, perturbation: '0.05' });
+    }
+    if (tpl === 1) {
+      const a = rndPick([-1, 0, 1]);
+      const b = a + 2;
+      const h = Number((a + rndPick([0.7, 0.9, 1.1, 1.3])).toFixed(1));
+      const c = rndPick([1, 1.5, 2, 3]);
+      const tilt = rndPick([-1.5, -1, 1, 1.5]);
+      const d = isMax ? rndPick([5, 6, 8]) : rndPick([1, 2, 3]);
+      const sx = fmtShiftX(h);
+      const tiltStr = tilt > 0 ? ` + ${fmtCoeff(tilt)}*x` : ` - ${fmtCoeff(-tilt)}*x`;
+      const expression = isMax
+        ? `-(${sx}^4 + ${fmtCoeff(c)}*${sx}^2)${tiltStr}${fmtConstTerm(d)}`
+        : `${sx}^4 + ${fmtCoeff(c)}*${sx}^2${tiltStr}${fmtConstTerm(d)}`;
+      return wrapGoal({ expression, a: String(a), b: String(b), tolerance: tol, perturbation: '0.05' });
+    }
+    if (tpl === 2) {
+      const a = rndPick([-1, 0]);
+      const b = a + 2;
+      const a2 = rndPick([1, 1.5, 2]);
+      const k = rndPick([0.5, 0.8, 1]);
+      const m = Number((2 * a2 * (a + rndPick([0.7, 1.0, 1.3]))).toFixed(1));
+      const lead = a2 === 1 ? 'x^2' : `${fmtCoeff(a2)}*x^2`;
+      const cosT = k === 1 ? 'cos(x)' : `${fmtCoeff(k)}*cos(x)`;
+      const expression = isMax
+        ? `-${lead} - ${cosT} + ${fmtCoeff(m)}*x + 5`
+        : `${lead} + ${cosT} - ${fmtCoeff(m)}*x + 2`;
+      return wrapGoal({ expression, a: String(a), b: String(b), tolerance: tol, perturbation: '0.05' });
+    }
+    // tpl === 3: asymmetric quartic polynomial
+    const c1 = rndPick([10, 12, 14, 16]);
+    const c2 = rndPick([46, 54, 60, 66]);
+    const c3 = rndPick([52, 62, 70, 76]);
+    const expression = isMax
+      ? `-(x^4 - ${c1}*x^3 + ${c2}*x^2 - ${c3}*x)`
+      : `x^4 - ${c1}*x^3 + ${c2}*x^2 - ${c3}*x`;
+    return wrapGoal({ expression, a: '0', b: '2', tolerance: tol, perturbation: '0.05' });
+  }
+
+  // diffKey === 'difficult'
+  const tpl = rndPick([0, 1, 2, 3]);
+  const tol = rndPick(['0.02', '0.025', '0.03', '0.035', '0.04', '0.05']);
+  if (tpl === 0) {
+    const a = rndPick([-1, 0]);
+    const b = a + rndPick([2, 3]);
+    const h = Number((a + (b - a) * rndPick([0.38, 0.5, 0.62])).toFixed(1));
+    const k = rndPick([0.5, 0.8, 1, 1.5]);
+    const c = rndPick([-0.4, -0.25, 0.25, 0.4]);
+    const sx = fmtShiftX(h);
+    const lin = c > 0 ? ` + ${fmtCoeff(c)}*x` : ` - ${fmtCoeff(-c)}*x`;
+    const expression = isMax
+      ? `-ln(${sx}^2 + ${fmtCoeff(k)})${lin} + 4`
+      : `ln(${sx}^2 + ${fmtCoeff(k)})${lin}`;
+    return wrapGoal({ expression, a: String(a), b: String(b), tolerance: tol, perturbation: '0.01' });
+  }
+  if (tpl === 1) {
+    const b = rndPick([2, 3]);
+    const k = rndPick([2, 3, 4, 5]);
+    const expression = isMax
+      ? `-(exp(0.5*x) + ${k}/(x + 1)) + 8`
+      : `exp(0.5*x) + ${k}/(x + 1)`;
+    return wrapGoal({ expression, a: '0', b: String(b), tolerance: tol, perturbation: '0.01' });
+  }
+  if (tpl === 2) {
+    const a = rndPick([-1, 0]);
+    const b = a + rndPick([2, 3]);
+    const h = Number((a + (b - a) * rndPick([0.35, 0.5, 0.65])).toFixed(1));
+    const k1 = rndPick([0.8, 1.1, 1.4]);
+    const k2 = rndPick([0.7, 1.0, 1.3]);
+    const sx = fmtShiftX(h);
+    const expression = isMax
+      ? `-(exp(${fmtCoeff(k1)}*${sx}) + exp(-${fmtCoeff(k2)}*${sx})) + 6`
+      : `exp(${fmtCoeff(k1)}*${sx}) + exp(-${fmtCoeff(k2)}*${sx})`;
+    return wrapGoal({ expression, a: String(a), b: String(b), tolerance: tol, perturbation: '0.01' });
+  }
+  // tpl === 3: sharp shifted quartic bowl
+  const a = rndPick([-1, 0]);
+  const b = a + rndPick([2, 3]);
+  const h = Number((a + (b - a) * rndPick([0.36, 0.52, 0.64])).toFixed(1));
+  const c = rndPick([0.8, 1.2, 1.8]);
+  const tilt = rndPick([-0.8, -0.5, 0.5, 0.8]);
+  const sx = fmtShiftX(h);
+  const tiltStr = tilt > 0 ? ` + ${fmtCoeff(tilt)}*x` : ` - ${fmtCoeff(-tilt)}*x`;
+  const expression = isMax
+    ? `-(0.5*${sx}^4 + ${fmtCoeff(c)}*${sx}^2)${tiltStr} + 6`
+    : `0.5*${sx}^4 + ${fmtCoeff(c)}*${sx}^2${tiltStr} + 1`;
+  return wrapGoal({ expression, a: String(a), b: String(b), tolerance: tol, perturbation: '0.01' });
+}
+
+function generateRandomGameMission(method, difficulty, goal = 'min') {
+  const mKey = method === 'gss' ? 'gss' : 'fib';
+  const diffKey = GAME_DIFFICULTIES[difficulty] ? difficulty : 'medium';
+  const cfg = GAME_DIFFICULTIES[diffKey];
+  const isMax = mKey === 'gss' && goal === 'max';
+  const prevExpr = gameState.lastRandomExpr[mKey] || '';
+
+  const validateDraft = draft => {
+    const compiled = compileObjective(draft.expression);
+    const solved = mKey === 'gss' ? runGssSearch(draft) : runSearch(draft);
+    const steps = solved.result.steps.length;
+    if (steps < cfg.minSteps || steps > cfg.maxSteps) return null;
+    if (!verifyGameUnimodal(compiled.evaluate, solved.result.input.a, solved.result.input.b, isMax)) return null;
+    return { draft, solved, steps };
+  };
+
+  for (let attempt = 0; attempt < 48; attempt++) {
+    const candidate = buildRandomCandidate(mKey, diffKey, isMax);
+    if (candidate.expression === prevExpr) continue;
+    try {
+      const ok = validateDraft(candidate);
+      if (ok) {
+        gameState.lastRandomExpr[mKey] = candidate.expression;
+        const lines = GAME_DIFF_SPEECH[mKey][diffKey];
+        return {
+          draft: candidate,
+          difficulty: diffKey,
+          steps: ok.steps,
+          speech: rndPick(lines),
+        };
+      }
+    } catch (_) {
+      // Retry candidate
+    }
+  }
+
+  // Deterministic guaranteed-unimodal fallbacks (2 per tier so prevExpr is never repeated)
+  const fallbacks = {
+    easy: isMax
+      ? [
+          { expression: '-(x - 1.2)^2 + 5', a: '0', b: '2', tolerance: '0.35', perturbation: '0.1', goal: 'max' },
+          { expression: '-2*(x - 0.8)^2 + 6', a: '0', b: '2', tolerance: '0.4', perturbation: '0.1', goal: 'max' },
+        ]
+      : [
+          { expression: '(x - 1.2)^2 + 1', a: '0', b: '2', tolerance: '0.35', perturbation: '0.1', goal: 'min' },
+          { expression: '2*(x - 0.8)^2 + 2', a: '0', b: '2', tolerance: '0.4', perturbation: '0.1', goal: 'min' },
+        ],
+    medium: isMax
+      ? [
+          { expression: '2.4*x - exp(x) + 5', a: '0', b: '2', tolerance: '0.15', perturbation: '0.05', goal: 'max' },
+          { expression: '-((x - 1.1)^4 + 2*(x - 1.1)^2) + x + 6', a: '0', b: '2', tolerance: '0.14', perturbation: '0.05', goal: 'max' },
+        ]
+      : [
+          { expression: 'exp(x) - 2.4*x + 2', a: '0', b: '2', tolerance: '0.15', perturbation: '0.05', goal: 'min' },
+          { expression: '(x - 1.1)^4 + 2*(x - 1.1)^2 - x + 2', a: '0', b: '2', tolerance: '0.14', perturbation: '0.05', goal: 'min' },
+        ],
+    difficult: isMax
+      ? [
+          { expression: '-(exp(0.5*x) + 3/(x + 1)) + 8', a: '0', b: '3', tolerance: '0.03', perturbation: '0.01', goal: 'max' },
+          { expression: '-ln((x - 1.1)^2 + 0.8) - 0.3*x + 4', a: '0', b: '2', tolerance: '0.03', perturbation: '0.01', goal: 'max' },
+        ]
+      : [
+          { expression: 'exp(0.5*x) + 3/(x + 1)', a: '0', b: '3', tolerance: '0.03', perturbation: '0.01', goal: 'min' },
+          { expression: 'ln((x - 1.1)^2 + 0.8) + 0.3*x', a: '0', b: '2', tolerance: '0.03', perturbation: '0.01', goal: 'min' },
+        ],
+  };
+
+  const chosen = fallbacks[diffKey].find(f => f.expression !== prevExpr) || fallbacks[diffKey][0];
+  const finalDraft = mKey === 'gss'
+    ? { expression: chosen.expression, a: chosen.a, b: chosen.b, tolerance: chosen.tolerance, goal: isMax ? 'max' : 'min' }
+    : { expression: chosen.expression, a: chosen.a, b: chosen.b, tolerance: chosen.tolerance, perturbation: chosen.perturbation };
+  gameState.lastRandomExpr[mKey] = finalDraft.expression;
+  const solved = mKey === 'gss' ? runGssSearch(finalDraft) : runSearch(finalDraft);
+  return {
+    draft: finalDraft,
+    difficulty: diffKey,
+    steps: solved.result.steps.length,
+    speech: rndPick(GAME_DIFF_SPEECH[mKey][diffKey]),
+  };
+}
+
+function applyRandomGameMission(diffKey, launchImmediately = false) {
+  const tier = GAME_DIFFICULTIES[diffKey] ? diffKey : (gameState.selectedDifficulty || 'medium');
+  gameState.selectedDifficulty = tier;
+  gameState.activeDifficulty = tier;
+  gameState.missionIdx[activeMethod] = -1;
+  gameState.isBossMission = false;
+  syncGameDifficultyButtons();
+
+  const mission = generateRandomGameMission(activeMethod, tier, gameState.goal);
+  gameState.activeRandomSpeech = mission.speech;
+  const tickIdx = tier === 'easy' ? 1 : tier === 'medium' ? 3 : 5;
+  GameAudio.sfx.fibTick(tickIdx);
+
+  gameSetSetupDraft(mission.draft, false);
+  const speechEl = element('game-setup-speech');
+  if (speechEl) speechEl.textContent = mission.speech;
+
+  if (launchImmediately) {
+    startGameMission(true);
+  }
 }
 
 function gameReadSetupDraft() {
@@ -353,30 +704,17 @@ function renderGameSetupScreen() {
   const formGrid = element('game-form-grid') || document.querySelector('#game-setup .game-form-grid');
   if (formGrid) formGrid.classList.toggle('is-gss', isGss);
 
-  const list = gameCurrentMissionList();
-  const activeIdx = gameState.missionIdx[activeMethod];
-  element('game-mission-grid').innerHTML = list.map((m, idx) => {
-    const savedRank = typeof getGameMissionRank === 'function' ? getGameMissionRank(m.id) : '';
-    const rankHtml = savedRank ? `<span class="game-mission-rank">★ ${escapeHtml(savedRank)}</span>` : '';
-    return `
-    <button class="game-mission-btn" type="button" data-mission-idx="${idx}" aria-pressed="${idx === activeIdx}">
-      <span class="game-mission-top">
-        <span class="game-mission-title">${escapeHtml(m.title)}${rankHtml}</span>
-        <span class="game-mission-badge${m.isBoss ? ' is-boss' : ''}">${escapeHtml(m.badge)}</span>
-      </span>
-      <span class="game-mission-sub">${escapeHtml(m.draft.expression)}</span>
-    </button>
-  `;
-  }).join('');
-
   const m = gameCurrentMission();
   const savedDraft = gameState.draft[activeMethod] || GAME_BLANK_DRAFTS[activeMethod];
   element('game-setup-speech').textContent = m
     ? m.brief
-    : (isGss
-      ? 'Enter your own f(x), [a₀, b₀], and ε — or pick any Mission Card to load a Golden Section challenge!'
-      : 'Enter your own f(x), [a₀, b₀], ε, and ε₁ — or pick any Mission Card to load a Fibonacci challenge!');
+    : (gameState.activeDifficulty && gameState.activeRandomSpeech)
+      ? gameState.activeRandomSpeech
+      : (isGss
+        ? 'Enter your own f(x), [a₀, b₀], and ε — or pick Easy, Medium, or Difficult to roll a random Golden Section round!'
+        : 'Enter your own f(x), [a₀, b₀], ε, and ε₁ — or pick Easy, Medium, or Difficult to roll a random Fibonacci round!');
   gameSyncAudioButtons();
+  syncGameDifficultyButtons();
   gameSetSetupDraft(m ? m.draft : savedDraft, m ? m.isBoss : false);
 }
 
@@ -401,12 +739,12 @@ function renderGameSetupPreview() {
     errBox.textContent = '';
     setGameSetupInputsInvalid(false);
     startBtn.disabled = true;
-    meta.textContent = 'Enter f(x), [a₀, b₀], ε or pick a mission';
-    planBadge.textContent = 'Awaiting input';
+    meta.textContent = 'Enter f(x), [a₀, b₀], ε or pick a difficulty';
+    if (planBadge) planBadge.textContent = 'Awaiting input';
     element('game-setup-portrait').innerHTML = renderGameCharacterSvg(activeMethod, 'idle');
     element('game-setup-speech').textContent = activeMethod === 'gss'
-      ? 'Enter your own f(x), [a₀, b₀], and ε — or pick any Mission Card to load a Golden Section challenge!'
-      : 'Enter your own f(x), [a₀, b₀], ε, and ε₁ — or pick any Mission Card to load a Fibonacci challenge!';
+      ? 'Enter your own f(x), [a₀, b₀], and ε — or click Easy, Medium, or Difficult to roll a random Golden Section round!'
+      : 'Enter your own f(x), [a₀, b₀], ε, and ε₁ — or click Easy, Medium, or Difficult to roll a random Fibonacci round!';
     if (hostStats) {
       hostStats.innerHTML = `
         <span class="game-host-stat">${activeMethod === 'gss' ? 'GSS: p = (3−√5)/2' : 'Fibonacci Search'}</span>
@@ -416,7 +754,7 @@ function renderGameSetupPreview() {
     svg.innerHTML = `
       <rect x="28" y="14" width="504" height="82" fill="none" stroke="var(--panel-line)" stroke-width="1.2" stroke-dasharray="5 4"/>
       <text x="280" y="52" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--muted)">Awaiting Mission Terrain</text>
-      <text x="280" y="72" text-anchor="middle" font-size="11.5" fill="var(--muted)">Type your own function above or select a Mission Card</text>
+      <text x="280" y="72" text-anchor="middle" font-size="11.5" fill="var(--muted)">Type your own function above or pick Easy, Medium, or Difficult</text>
     `;
     return;
   }
@@ -429,18 +767,24 @@ function renderGameSetupPreview() {
     startBtn.disabled = false;
     element('game-setup-portrait').innerHTML = renderGameCharacterSvg(activeMethod, 'excited');
     const activeMission = gameCurrentMission();
+    const diffCfg = gameState.activeDifficulty ? GAME_DIFFICULTIES[gameState.activeDifficulty] : null;
     if (!activeMission) {
-      element('game-setup-speech').textContent = 'Terrain locked! Hit Start Mission to watch the derivation & enter the arena!';
+      element('game-setup-speech').textContent = (diffCfg && gameState.activeRandomSpeech)
+        ? gameState.activeRandomSpeech
+        : 'Terrain locked! Hit Start Mission to watch the derivation & enter the arena!';
     }
 
     const { a, b } = solved.result.input;
+    const diffPrefix = diffCfg ? `${diffCfg.label} · ` : '';
+    const diffStatHtml = diffCfg ? `<span class="game-host-stat">${diffCfg.label} · ${diffCfg.multLabel}</span>` : '';
     if (activeMethod === 'gss') {
       const n = solved.result.steps.length;
       const gLabel = solved.result.input.goal === 'max' ? 'Maximize' : 'Minimize';
       meta.textContent = `p = (3 − √5)/2 ≈ 0.382 · ${gLabel}`;
-      planBadge.textContent = `${n} shrink${n === 1 ? '' : 's'} · ${gLabel}`;
+      if (planBadge) planBadge.textContent = `${diffPrefix}${n} shrink${n === 1 ? '' : 's'} · ${gLabel}`;
       if (hostStats) {
         hostStats.innerHTML = `
+          ${diffStatHtml}
           <span class="game-host-stat is-teal">GSS: p = (3−√5)/2 ≈ 0.382</span>
           <span class="game-host-stat">${interactiveMode ? 'Interactive Slice' : 'Auto-Play Demo'}</span>
         `;
@@ -451,9 +795,10 @@ function renderGameSetupPreview() {
       const targetTerm = r.plan.fib[targetIdx];
       const n = r.plan.count;
       meta.textContent = `F${toSubscript(targetIdx)} = ${targetTerm} → N = ${n} step${n === 1 ? '' : 's'}`;
-      planBadge.textContent = `F${toSubscript(targetIdx)} = ${targetTerm} · N = ${n}`;
+      if (planBadge) planBadge.textContent = `${diffPrefix}F${toSubscript(targetIdx)} = ${targetTerm} · N = ${n}`;
       if (hostStats) {
         hostStats.innerHTML = `
+          ${diffStatHtml}
           <span class="game-host-stat">Fib: F${toSubscript(targetIdx)} = ${targetTerm} · ${n} Step${n === 1 ? '' : 's'}</span>
           <span class="game-host-stat">${interactiveMode ? 'Interactive Slice' : 'Auto-Play Demo'}</span>
         `;
@@ -500,7 +845,7 @@ function renderGameSetupPreview() {
     setGameSetupInputsInvalid(true);
     startBtn.disabled = true;
     meta.textContent = 'Invalid input';
-    planBadge.textContent = 'FIX INPUT';
+    if (planBadge) planBadge.textContent = 'FIX INPUT';
     element('game-setup-portrait').innerHTML = renderGameCharacterSvg(activeMethod, 'shocked');
     element('game-setup-speech').textContent = `Hold on! ${errMsg}`;
     if (hostStats) {
@@ -708,7 +1053,7 @@ function finishGameTypewriter() {
   if (el) el.textContent = gameState.fullDialogue;
 }
 
-function startGameMission() {
+function startGameMission(skipCutsceneOverride = false) {
   try {
     gameState.run = gameSolveDraft(gameReadSetupDraft());
   } catch (err) {
@@ -733,7 +1078,7 @@ function startGameMission() {
     resetGameArena();
   };
 
-  if (!gameState.skipCutscene && !isInstantMode()) {
+  if (!skipCutsceneOverride && !gameState.skipCutscene && !isInstantMode()) {
     openGameCutscene(enterArena);
   } else {
     enterArena();
@@ -760,6 +1105,7 @@ function resetGameArena() {
   gameState.correct = 0;
   element('game-victory').hidden = true;
   element('game-arena-eq').innerHTML = formatEquationHtml(gameState.run.expression);
+  syncGameDiffPill(element('game-hud-diff'), gameState.activeDifficulty);
 
   const csvBtn = element('game-export-csv');
   if (csvBtn) csvBtn.disabled = res.method !== 'gss' && res.steps.length === 0;
@@ -1094,12 +1440,29 @@ function showGameVictory() {
   const vicCard = element('game-victory')?.querySelector('.game-victory-card');
   if (vicCard) vicCard.classList.toggle('is-boss', gameState.isBossMission);
 
+  const diffCfg = gameState.activeDifficulty ? GAME_DIFFICULTIES[gameState.activeDifficulty] : null;
+  syncGameDiffPill(element('game-vic-diff'), gameState.activeDifficulty);
+
+  const mult = diffCfg ? diffCfg.mult : 1.0;
+  const baseScore = gameState.attempts > 0
+    ? (gameState.correct * 100 + gameState.evalsSaved * 40 + acc * 2)
+    : (res.steps.length * 60 + gameState.evalsSaved * 40);
+  const finalScore = Math.round(baseScore * mult);
+  const scoreLabel = diffCfg ? `Score (${diffCfg.label} · ${diffCfg.multLabel})` : 'Final Score';
+
   element('game-vic-stats').innerHTML = `
+    <div class="game-stat-tile is-score"><span>${scoreLabel}</span><strong>${finalScore.toLocaleString()} pts</strong></div>
     <div class="game-stat-tile"><span>Final Bracket</span><strong>[${format(fin.a, 4)}, ${format(fin.b, 4)}]</strong></div>
     <div class="game-stat-tile"><span>Midpoint x*</span><strong>${format(mid, 5)}</strong></div>
     <div class="game-stat-tile"><span>f(x*) Estimate</span><strong>${Number.isFinite(fMid) ? format(fMid, 5) : '—'}</strong></div>
     <div class="game-stat-tile"><span>Evals Saved</span><strong>${gameState.evalsSaved} reused ↻</strong></div>
   `;
+
+  const nextRndBtn = element('game-vic-next-random');
+  if (nextRndBtn) {
+    const nextTier = GAME_DIFFICULTIES[gameState.activeDifficulty || gameState.selectedDifficulty || 'medium'];
+    nextRndBtn.textContent = `🎲 Next Random (${nextTier.label})`;
+  }
 
   element('game-victory').hidden = false;
   renderGameDrawer();
@@ -1508,6 +1871,8 @@ function closeGameView() {
 
 function onGameMethodChanged() {
   closeGameCutscene(false);
+  gameState.activeDifficulty = null;
+  gameState.activeRandomSpeech = '';
   GameAudio.setBgmMethod(activeMethod);
   renderGameSetupScreen();
 }
@@ -1527,16 +1892,36 @@ function setGameDrawerOpen(open, restoreFocus = false) {
 }
 
 // Setup listeners
-element('game-mission-grid').onclick = event => {
-  const btn = event.target.closest('button[data-mission-idx]');
-  if (!btn) return;
-  GameAudio.sfx.blip();
-  const idx = Number(btn.dataset.missionIdx);
-  gameState.missionIdx[activeMethod] = idx;
-  renderGameSetupScreen();
-  const restored = element('game-mission-grid').querySelector(`button[data-mission-idx="${idx}"]`);
-  if (restored) restored.focus();
-};
+const diffTiersEl = element('game-diff-tiers');
+if (diffTiersEl) {
+  diffTiersEl.onclick = event => {
+    const btn = event.target.closest('button[data-game-diff]');
+    if (!btn) return;
+    applyRandomGameMission(btn.dataset.gameDiff, false);
+  };
+}
+const randomBtnEl = element('game-random-btn');
+if (randomBtnEl) {
+  randomBtnEl.onclick = () => {
+    applyRandomGameMission(gameState.activeDifficulty || gameState.selectedDifficulty || 'medium', false);
+  };
+}
+
+const missionGridEl = element('game-mission-grid');
+if (missionGridEl) {
+  missionGridEl.onclick = event => {
+    const btn = event.target.closest('button[data-mission-idx]');
+    if (!btn) return;
+    GameAudio.sfx.blip();
+    const idx = Number(btn.dataset.missionIdx);
+    gameState.missionIdx[activeMethod] = idx;
+    gameState.activeDifficulty = null;
+    gameState.activeRandomSpeech = '';
+    renderGameSetupScreen();
+    const restored = missionGridEl.querySelector(`button[data-mission-idx="${idx}"]`);
+    if (restored) restored.focus();
+  };
+}
 
 element('game-goal-toggle').onclick = event => {
   const btn = event.target.closest('button[data-game-goal]');
@@ -1558,9 +1943,9 @@ for (const id of GAME_INPUT_IDS) {
   if (inp) inp.oninput = () => {
     gameState.isBossMission = false;
     gameState.missionIdx[activeMethod] = -1;
-    for (const btn of element('game-mission-grid').querySelectorAll('button[data-mission-idx]')) {
-      btn.setAttribute('aria-pressed', 'false');
-    }
+    gameState.activeDifficulty = null;
+    gameState.activeRandomSpeech = '';
+    syncGameDifficultyButtons();
     renderGameSetupPreview();
   };
 }
@@ -1595,9 +1980,15 @@ if (interactiveChk) {
   interactiveChk.onchange = () => renderGameSetupPreview();
 }
 
-element('game-start-btn').onclick = startGameMission;
+element('game-start-btn').onclick = () => startGameMission(false);
 element('game-back-setup').onclick = () => { GameAudio.sfx.blip(); renderGameSetupScreen(); };
 element('game-vic-setup').onclick = () => { GameAudio.sfx.blip(); renderGameSetupScreen(); };
+const vicNextRandomBtn = element('game-vic-next-random');
+if (vicNextRandomBtn) {
+  vicNextRandomBtn.onclick = () => {
+    applyRandomGameMission(gameState.activeDifficulty || gameState.selectedDifficulty || 'medium', true);
+  };
+}
 element('game-vic-replay').onclick = () => { GameAudio.sfx.blip(); resetGameArena(); };
 element('game-restart-btn').onclick = () => { GameAudio.sfx.blip(); resetGameArena(); };
 element('game-slice-left').onclick = () => handleGameSliceChoice('left');

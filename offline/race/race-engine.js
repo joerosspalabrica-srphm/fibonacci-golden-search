@@ -9,6 +9,20 @@ const RACE_PRESETS = [
   { label: 'Trig Bowl', fx: 'x^2 + 4cos(x)', a: '1', b: '3', tol: '0.1', eps1: '0.02' },
 ];
 
+const RACE_FALLBACK_RANDOMS = [
+  { fx: 'exp(x) - 3*x + 2', a: '0', b: '2', tol: '0.15', eps1: '0.05' },
+  { fx: '(x - 1.3)^4 + 2*(x - 1.3)^2 + 1', a: '0', b: '2.5', tol: '0.18', eps1: '0.05' },
+  { fx: 'x^2 - 3.4*x + 4', a: '0', b: '3', tol: '0.2', eps1: '0.05' },
+  { fx: 'ln((x - 0.6)^2 + 1) + 0.4*x', a: '-1', b: '2', tol: '0.15', eps1: '0.04' },
+  { fx: 'exp(0.6*x) + 3/(x + 1)', a: '0', b: '3', tol: '0.18', eps1: '0.05' },
+];
+
+const RACE_SPEED_MS = {
+  0.5: 1200,
+  1: 650,
+  2: 320,
+};
+
 const raceState = {
   fibRun: null,
   gssRun: null,
@@ -16,7 +30,85 @@ const raceState = {
   maxSteps: 0,
   playing: false,
   timer: 0,
+  pick: null, // 'fib' | 'gss' | 'tie' | null
+  speed: 1,
+  sfxEnabled: true,
+  lastRandomExpr: '',
 };
+
+function racePlaySfx(kind, arg) {
+  if (!raceState.sfxEnabled || typeof GameAudio === 'undefined' || !GameAudio || !GameAudio.sfx) return;
+  if (kind === 'tick' && typeof GameAudio.sfx.fibTick === 'function') {
+    GameAudio.sfx.fibTick(arg);
+  } else if (kind === 'victory' && typeof GameAudio.sfx.victory === 'function') {
+    GameAudio.sfx.victory();
+  } else if (kind === 'wrong' && typeof GameAudio.sfx.wrong === 'function') {
+    GameAudio.sfx.wrong();
+  } else if (kind === 'blip' && typeof GameAudio.sfx.blip === 'function') {
+    GameAudio.sfx.blip();
+  }
+}
+
+function getRaceIntervalMs() {
+  if (typeof isInstantMode === 'function' && isInstantMode()) return 180;
+  return RACE_SPEED_MS[raceState.speed] || 650;
+}
+
+function getRacePickLabel(pick) {
+  if (pick === 'fib') return 'Prof. Gemino (Fib)';
+  if (pick === 'gss') return 'Prof. Ferrariz (GSS)';
+  if (pick === 'tie') return 'Tie';
+  return '';
+}
+
+function getRaceOutcome(fibRun, gssRun) {
+  const fibTotal = fibRun.result.steps.length;
+  const gssTotal = gssRun.result.steps.length;
+  const fibFinalW = fibTotal > 0 ? fibRun.result.steps[fibTotal - 1].width : (fibRun.result.input.b - fibRun.result.input.a);
+  const gssFinalW = gssTotal > 0 ? gssRun.result.steps[gssTotal - 1].width : (gssRun.result.input.b - gssRun.result.input.a);
+
+  if (fibTotal < gssTotal) {
+    return { winner: 'fib', reason: 'steps', fibTotal, gssTotal, fibFinalW, gssFinalW };
+  }
+  if (gssTotal < fibTotal) {
+    return { winner: 'gss', reason: 'steps', fibTotal, gssTotal, fibFinalW, gssFinalW };
+  }
+  if (fibFinalW < gssFinalW - 1e-9) {
+    return { winner: 'fib', reason: 'width', fibTotal, gssTotal, fibFinalW, gssFinalW };
+  }
+  if (gssFinalW < fibFinalW - 1e-9) {
+    return { winner: 'gss', reason: 'width', fibTotal, gssTotal, fibFinalW, gssFinalW };
+  }
+  return { winner: 'tie', reason: 'tie', fibTotal, gssTotal, fibFinalW, gssFinalW };
+}
+
+function syncRacePredictUi() {
+  const lockedByRace = Boolean(raceState.playing || raceState.step > 0);
+  const bar = element('race-predict-bar');
+  if (bar) {
+    for (const btn of bar.querySelectorAll('button[data-race-pick]')) {
+      btn.setAttribute('aria-pressed', String(btn.dataset.racePick === raceState.pick));
+      btn.disabled = lockedByRace;
+    }
+  }
+  const statusEl = element('race-predict-status');
+  if (statusEl) {
+    statusEl.hidden = false;
+    statusEl.classList.toggle('is-locked', Boolean(raceState.pick));
+    if (raceState.pick) {
+      statusEl.textContent = `✓ Bet locked: ${getRacePickLabel(raceState.pick)}`;
+    } else {
+      statusEl.textContent = 'Pick a winner to unlock ▶ Start Race!';
+    }
+  }
+}
+
+function syncRaceSfxButton() {
+  const btn = element('race-sfx-btn');
+  if (!btn) return;
+  btn.setAttribute('aria-pressed', String(raceState.sfxEnabled));
+  btn.textContent = raceState.sfxEnabled ? '🔊 SFX' : '🔇 SFX';
+}
 
 function stopRacePlayback() {
   clearInterval(raceState.timer);
@@ -42,7 +134,7 @@ function drawRacePlot(svgId, runObj, curStepIdx, accentColor, isGss) {
   if (!runObj) {
     svg.innerHTML = `
       <rect x="${left}" y="${top}" width="${right - left}" height="${bottom - top}" fill="var(--soft)" stroke="var(--panel-line)" stroke-dasharray="5 4"/>
-      <text x="${(left + right) / 2}" y="${(top + bottom) / 2}" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--muted)">Enter f(x) above or pick a Quick Race preset</text>
+      <text x="${(left + right) / 2}" y="${(top + bottom) / 2}" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--muted)">Enter f(x) above, pick a preset, or roll 🎲 Random Race</text>
     `;
     return;
   }
@@ -173,14 +265,26 @@ function renderRaceTables(fibStep, gssStep) {
   }
 }
 
+function updateRaceLeadBanner(text, tone = '') {
+  const banner = element('race-lead-banner');
+  if (!banner) return;
+  banner.textContent = text;
+  banner.classList.remove('is-fib', 'is-gss', 'is-tie');
+  if (tone) banner.classList.add(tone);
+}
+
 function renderRaceFrame() {
   const { fibRun, gssRun, step: k, maxSteps } = raceState;
+  const fibLane = element('race-fib-lane');
+  const gssLane = element('race-gss-lane');
 
   if (!fibRun || !gssRun) {
     if (element('race-fib-avatar')) element('race-fib-avatar').innerHTML = renderGameCharacterSvg('fib', 'idle');
     if (element('race-gss-avatar')) element('race-gss-avatar').innerHTML = renderGameCharacterSvg('gss', 'idle');
-    drawRacePlot('race-fib-svg', null, 0, '#2563eb', false);
-    drawRacePlot('race-gss-svg', null, 0, '#d97706', true);
+    if (fibLane) fibLane.classList.remove('is-winner');
+    if (gssLane) gssLane.classList.remove('is-winner');
+    drawRacePlot('race-fib-svg', null, 0, '#145bc5', false);
+    drawRacePlot('race-gss-svg', null, 0, '#b45309', true);
     element('race-fib-step').textContent = '0 / 0';
     element('race-gss-step').textContent = '0 / 0';
     element('race-fib-width').textContent = '—';
@@ -194,10 +298,17 @@ function renderRaceFrame() {
     element('race-gss-status').textContent = 'STANDBY';
     element('race-gss-status').classList.remove('is-done');
     element('race-verdict').hidden = true;
-    element('race-play-btn').disabled = true;
+    const playBtn = element('race-play-btn');
+    playBtn.disabled = !raceState.pick;
+    playBtn.title = raceState.pick ? 'Start the head-to-head race' : 'Pick a winner above to unlock Start Race';
+    if (element('race-prev-btn')) element('race-prev-btn').disabled = true;
     element('race-step-btn').disabled = true;
     element('race-reset-btn').disabled = true;
     element('race-step-badge').textContent = 'READY · ENTER f(x) OR PICK A PRESET';
+    updateRaceLeadBanner(
+      raceState.pick ? `Bet locked: ${getRacePickLabel(raceState.pick)} · Start race!` : 'Standby · Pick a winner & start!',
+      raceState.pick ? `is-${raceState.pick}` : ''
+    );
     renderRaceTables(0, 0);
     return;
   }
@@ -212,6 +323,8 @@ function renderRaceFrame() {
   const gssW = gssStep > 0 ? gssRun.result.steps[gssStep - 1].width : fullW;
   const fibDone = fibStep >= fibTotal;
   const gssDone = gssStep >= gssTotal;
+  const raceFinished = k >= maxSteps && maxSteps > 0;
+  const outcome = getRaceOutcome(fibRun, gssRun);
 
   // Function evaluations: 0 at start, 2 on step 1, +1 per subsequent step (reusing 1 point!)
   const fibEvals = fibStep === 0 ? 0 : fibStep + 1;
@@ -232,25 +345,113 @@ function renderRaceFrame() {
   element('race-gss-status').textContent = gssDone ? '★ CONVERGED' : `STEP ${gssStep}`;
   element('race-gss-status').classList.toggle('is-done', gssDone);
 
-  element('race-fib-avatar').innerHTML = renderGameCharacterSvg('fib', fibDone ? 'victory' : fibW <= gssW ? 'excited' : 'thinking');
-  element('race-gss-avatar').innerHTML = renderGameCharacterSvg('gss', gssDone ? 'victory' : gssW < fibW ? 'excited' : 'thinking');
+  if (k > 0) {
+    element('race-fib-sub').textContent = `Planned N = ${fibRun.result.plan.count} (F${toSubscript(fibRun.result.plan.count + 1)} = ${fibRun.result.plan.fib[fibRun.result.plan.count + 1]})`;
+    element('race-gss-sub').textContent = `p ≈ 0.382 · ${gssRun.result.steps.length} shrinks to reach ε`;
+  }
 
-  drawRacePlot('race-fib-svg', fibRun, fibStep, '#2563eb', false);
-  drawRacePlot('race-gss-svg', gssRun, gssStep, '#d97706', true);
+  // Dynamic avatar moods & live lead banner
+  let fibMood = 'idle';
+  let gssMood = 'idle';
+
+  if (raceFinished) {
+    if (outcome.winner === 'fib') {
+      fibMood = 'victory';
+      gssMood = 'shocked';
+      updateRaceLeadBanner('★ Prof. Gemino (Fib) takes the checkered flag!', 'is-fib');
+    } else if (outcome.winner === 'gss') {
+      fibMood = 'shocked';
+      gssMood = 'victory';
+      updateRaceLeadBanner('★ Prof. Ferrariz (GSS) takes the checkered flag!', 'is-gss');
+    } else {
+      fibMood = 'victory';
+      gssMood = 'victory';
+      updateRaceLeadBanner('★ Dead heat — Exact Tie at the finish!', 'is-tie');
+    }
+  } else if (k === 0) {
+    fibMood = 'idle';
+    gssMood = 'idle';
+    updateRaceLeadBanner(
+      raceState.pick ? `Ready! Your pick: ${getRacePickLabel(raceState.pick)}` : 'At the starting line · Press Play or Step →',
+      raceState.pick ? `is-${raceState.pick}` : ''
+    );
+  } else {
+    const diff = Math.abs(fibW - gssW);
+    if (fibDone && !gssDone) {
+      fibMood = 'excited';
+      gssMood = 'thinking';
+      updateRaceLeadBanner(`Prof. Gemino converged first! Waiting on Ferrariz…`, 'is-fib');
+    } else if (gssDone && !fibDone) {
+      fibMood = 'thinking';
+      gssMood = 'excited';
+      updateRaceLeadBanner(`Prof. Ferrariz converged first! Waiting on Gemino…`, 'is-gss');
+    } else if (fibW < gssW - 1e-9) {
+      fibMood = 'excited';
+      gssMood = 'thinking';
+      updateRaceLeadBanner(`Prof. Gemino leads · tighter width by ${format(diff, 4)}`, 'is-fib');
+    } else if (gssW < fibW - 1e-9) {
+      fibMood = 'thinking';
+      gssMood = 'excited';
+      updateRaceLeadBanner(`Prof. Ferrariz pulls ahead · tighter width by ${format(diff, 4)}`, 'is-gss');
+    } else {
+      fibMood = 'excited';
+      gssMood = 'excited';
+      updateRaceLeadBanner(`Dead heat! Both at width ${format(fibW, 4)}`, 'is-tie');
+    }
+  }
+
+  if (fibLane) fibLane.classList.toggle('is-winner', raceFinished && (outcome.winner === 'fib' || outcome.winner === 'tie'));
+  if (gssLane) gssLane.classList.toggle('is-winner', raceFinished && (outcome.winner === 'gss' || outcome.winner === 'tie'));
+
+  element('race-fib-avatar').innerHTML = renderGameCharacterSvg('fib', fibMood);
+  element('race-gss-avatar').innerHTML = renderGameCharacterSvg('gss', gssMood);
+
+  drawRacePlot('race-fib-svg', fibRun, fibStep, '#145bc5', false);
+  drawRacePlot('race-gss-svg', gssRun, gssStep, '#b45309', true);
   renderRaceTables(fibStep, gssStep);
 
   element('race-step-badge').textContent = `RACE STEP ${k} / ${maxSteps}`;
-  element('race-play-btn').disabled = false;
-  element('race-step-btn').disabled = k >= maxSteps;
+  syncRacePredictUi();
+  const playBtn = element('race-play-btn');
+  playBtn.disabled = !raceState.pick;
+  playBtn.title = raceState.pick ? 'Play or pause the race' : 'Pick a winner above to unlock Start Race';
+  if (element('race-prev-btn')) element('race-prev-btn').disabled = k <= 0;
+  element('race-step-btn').disabled = !raceState.pick || k >= maxSteps;
   element('race-reset-btn').disabled = k === 0;
   element('race-pill').textContent = `Race · Step ${k}/${maxSteps}`;
 
-  if (k >= maxSteps && maxSteps > 0) {
+  if (raceFinished) {
     const verdict = element('race-verdict');
     verdict.hidden = false;
-    let headline = 'Photo Finish — Tie on Steps!';
-    if (fibTotal < gssTotal) headline = `Prof. Gemino (Fibonacci) Finished First in ${fibTotal} Steps!`;
-    else if (gssTotal < fibTotal) headline = `Prof. Ferrariz (Golden Section) Finished First in ${gssTotal} Steps!`;
+    let headline = 'Photo Finish — Exact Tie on Steps & Width!';
+    if (outcome.winner === 'fib') {
+      headline = outcome.reason === 'steps'
+        ? `Prof. Gemino (Fibonacci) Wins in ${fibTotal} Steps!`
+        : `Prof. Gemino (Fibonacci) Wins on Tighter Final Bracket!`;
+    } else if (outcome.winner === 'gss') {
+      headline = outcome.reason === 'steps'
+        ? `Prof. Ferrariz (Golden Section) Wins in ${gssTotal} Steps!`
+        : `Prof. Ferrariz (Golden Section) Wins on Tighter Final Bracket!`;
+    }
+
+    const badge = element('race-predict-badge');
+    if (badge) {
+      badge.classList.remove('is-correct', 'is-missed');
+      if (raceState.pick) {
+        badge.hidden = false;
+        if (raceState.pick === outcome.winner) {
+          badge.textContent = '✓ Prediction Correct!';
+          badge.classList.add('is-correct');
+        } else {
+          const winnerName = outcome.winner === 'tie' ? 'a Tie' : getRacePickLabel(outcome.winner);
+          badge.textContent = `× Prediction Missed — ${winnerName} took it!`;
+          badge.classList.add('is-missed');
+        }
+      } else {
+        badge.hidden = true;
+      }
+    }
+
     const fibFin = fibRun.result.finalInterval;
     const fibMid = (fibFin.a + fibFin.b) / 2;
     const fibF = fibRun.evaluate(fibMid);
@@ -264,7 +465,7 @@ function renderRaceFrame() {
   }
 }
 
-function startRaceFromForm() {
+function startRaceFromForm(autoPlay = true) {
   stopRacePlayback();
   const errEl = element('race-error');
   const fx = element('race-fx').value.trim();
@@ -281,14 +482,20 @@ function startRaceFromForm() {
     raceState.gssRun = gssRun;
     raceState.step = 0;
     raceState.maxSteps = Math.max(fibRun.result.steps.length, gssRun.result.steps.length);
-    element('race-fib-sub').textContent = `Planned N = ${fibRun.result.plan.count} (F${toSubscript(fibRun.result.plan.count + 1)} = ${fibRun.result.plan.fib[fibRun.result.plan.count + 1]})`;
-    element('race-gss-sub').textContent = `p ≈ 0.382 · ${gssRun.result.steps.length} shrinks to reach ε`;
+    element('race-fib-sub').textContent = autoPlay
+      ? `Planned N = ${fibRun.result.plan.count} (F${toSubscript(fibRun.result.plan.count + 1)} = ${fibRun.result.plan.fib[fibRun.result.plan.count + 1]})`
+      : 'Ready at [a₀, b₀] — place your bet & hit Play!';
+    element('race-gss-sub').textContent = autoPlay
+      ? `p ≈ 0.382 · ${gssRun.result.steps.length} shrinks to reach ε`
+      : 'Ready at [a₀, b₀] — constant ratio p ≈ 0.382';
     renderRaceFrame();
-    toggleRacePlay();
+    if (autoPlay) {
+      toggleRacePlay();
+    }
   } catch (err) {
     errEl.textContent = err instanceof Error ? err.message : 'Check your race inputs.';
     errEl.hidden = false;
-    GameAudio.sfx.wrong();
+    racePlaySfx('wrong');
   }
 }
 
@@ -298,12 +505,20 @@ function stepRaceOnce() {
     return;
   }
   raceState.step++;
-  GameAudio.sfx.fibTick(raceState.step);
+  racePlaySfx('tick', raceState.step);
   renderRaceFrame();
   if (raceState.step >= raceState.maxSteps) {
     stopRacePlayback();
-    GameAudio.sfx.victory();
+    racePlaySfx('victory');
   }
+}
+
+function stepRacePrev() {
+  stopRacePlayback();
+  if (!raceState.fibRun || raceState.step <= 0) return;
+  raceState.step--;
+  racePlaySfx('blip');
+  renderRaceFrame();
 }
 
 function toggleRacePlay() {
@@ -318,7 +533,43 @@ function toggleRacePlay() {
   }
   raceState.playing = true;
   element('race-play-btn').textContent = '⏸ Pause Race';
-  raceState.timer = setInterval(stepRaceOnce, isInstantMode() ? 180 : 680);
+  raceState.timer = setInterval(stepRaceOnce, getRaceIntervalMs());
+}
+
+function rollRandomRace() {
+  let candidate = null;
+  if (typeof generateRandomGameMission === 'function') {
+    for (let i = 0; i < 6; i++) {
+      const generated = generateRandomGameMission('fib', 'medium', 'min');
+      if (generated && generated.draft && generated.draft.expression) {
+        const d = generated.draft;
+        if (d.expression !== raceState.lastRandomExpr || i === 5) {
+          candidate = {
+            fx: d.expression,
+            a: String(d.a),
+            b: String(d.b),
+            tol: String(d.tolerance),
+            eps1: String(d.perturbation || '0.05'),
+          };
+          break;
+        }
+      }
+    }
+  }
+  if (!candidate) {
+    const pool = RACE_FALLBACK_RANDOMS.filter(item => item.fx !== raceState.lastRandomExpr);
+    candidate = pool[Math.floor(Math.random() * pool.length)] || RACE_FALLBACK_RANDOMS[0];
+  }
+  raceState.lastRandomExpr = candidate.fx;
+  element('race-fx').value = candidate.fx;
+  element('race-a').value = candidate.a;
+  element('race-b').value = candidate.b;
+  element('race-tol').value = candidate.tol;
+  element('race-eps1').value = candidate.eps1;
+  raceState.pick = null;
+  syncRacePredictUi();
+  racePlaySfx('blip');
+  startRaceFromForm(false);
 }
 
 function clearRaceSetup() {
@@ -328,15 +579,19 @@ function clearRaceSetup() {
     if (inp) inp.value = '';
   }
   element('race-error').hidden = true;
+  raceState.pick = null;
   raceState.fibRun = null;
   raceState.gssRun = null;
   raceState.step = 0;
   raceState.maxSteps = 0;
+  syncRacePredictUi();
   renderRaceFrame();
 }
 
 function openRaceView() {
   renderRacePresets();
+  syncRacePredictUi();
+  syncRaceSfxButton();
   renderRaceFrame();
   element('race-pill').textContent = raceState.fibRun
     ? `Race · Step ${raceState.step}/${raceState.maxSteps}`
@@ -351,7 +606,7 @@ function closeRaceView() {
 if (element('race-form')) {
   element('race-form').addEventListener('submit', event => {
     event.preventDefault();
-    startRaceFromForm();
+    startRaceFromForm(Boolean(raceState.pick));
   });
 }
 if (element('race-presets')) {
@@ -365,10 +620,55 @@ if (element('race-presets')) {
     element('race-b').value = p.b;
     element('race-tol').value = p.tol;
     element('race-eps1').value = p.eps1;
-    startRaceFromForm();
+    raceState.pick = null;
+    syncRacePredictUi();
+    startRaceFromForm(false);
   };
 }
-if (element('race-play-btn')) element('race-play-btn').onclick = toggleRacePlay;
+if (element('race-random-btn')) {
+  element('race-random-btn').onclick = rollRandomRace;
+}
+if (element('race-predict-bar')) {
+  element('race-predict-bar').onclick = event => {
+    const btn = event.target.closest('button[data-race-pick]');
+    if (!btn) return;
+    const pick = btn.dataset.racePick;
+    raceState.pick = raceState.pick === pick ? null : pick;
+    racePlaySfx('blip');
+    syncRacePredictUi();
+    renderRaceFrame();
+  };
+}
+if (element('race-speed')) {
+  element('race-speed').addEventListener('change', event => {
+    const val = Number(event.target.value);
+    raceState.speed = RACE_SPEED_MS[val] ? val : 1;
+    if (raceState.playing) {
+      clearInterval(raceState.timer);
+      raceState.timer = setInterval(stepRaceOnce, getRaceIntervalMs());
+    }
+  });
+}
+if (element('race-sfx-btn')) {
+  element('race-sfx-btn').onclick = () => {
+    raceState.sfxEnabled = !raceState.sfxEnabled;
+    syncRaceSfxButton();
+    if (raceState.sfxEnabled) racePlaySfx('blip');
+  };
+}
+if (element('race-play-btn')) {
+  element('race-play-btn').onclick = () => {
+    if (!raceState.pick) return;
+    const fx = element('race-fx')?.value.trim();
+    const curExpr = raceState.fibRun?.expression;
+    if (!raceState.fibRun || (fx && fx !== curExpr)) {
+      startRaceFromForm(true);
+    } else {
+      toggleRacePlay();
+    }
+  };
+}
+if (element('race-prev-btn')) element('race-prev-btn').onclick = stepRacePrev;
 if (element('race-step-btn')) element('race-step-btn').onclick = () => { stopRacePlayback(); stepRaceOnce(); };
 if (element('race-reset-btn')) element('race-reset-btn').onclick = () => { stopRacePlayback(); raceState.step = 0; renderRaceFrame(); };
 if (element('race-replay-btn')) element('race-replay-btn').onclick = () => { stopRacePlayback(); raceState.step = 0; renderRaceFrame(); toggleRacePlay(); };

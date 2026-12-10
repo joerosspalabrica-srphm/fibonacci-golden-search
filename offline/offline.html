@@ -152,9 +152,31 @@
       <!-- Screen 1: Separate Mission Setup Page -->
       <section class="game-setup-grid" id="game-setup" aria-label="Game mission setup">
         <div class="panel game-setup-card">
-          <div class="panel-head"><div><h2 id="game-setup-heading">Mission Setup</h2></div><div class="game-setup-head-right"><span class="step-pill" id="game-plan-badge">Awaiting input</span><button class="button secondary panel-clear-btn" id="game-clear-btn" type="button" title="Clear mission inputs">Clear</button></div></div>
+          <div class="panel-head"><div><h2 id="game-setup-heading">Mission Setup</h2></div><div class="game-setup-head-right"><button class="button secondary panel-clear-btn" id="game-clear-btn" type="button" title="Clear mission inputs">Clear</button></div></div>
           <div class="game-setup-body">
-            <div class="game-mission-grid" id="game-mission-grid" role="group" aria-label="Game missions"></div>
+            <div class="game-tier-cards" id="game-diff-tiers" role="group" aria-label="Difficulty tier randomizer">
+              <button class="game-tier-card is-easy" type="button" data-game-diff="easy" aria-pressed="false" title="Generate a fresh Easy random round">
+                <span class="game-tier-top">
+                  <span class="game-tier-name">Easy</span>
+                  <span class="game-tier-mult">1.0×</span>
+                </span>
+                <span class="game-tier-sub">3–4 steps · Clean bowls</span>
+              </button>
+              <button class="game-tier-card is-medium" type="button" data-game-diff="medium" aria-pressed="false" title="Generate a fresh Medium random round">
+                <span class="game-tier-top">
+                  <span class="game-tier-name">Medium</span>
+                  <span class="game-tier-mult">1.25×</span>
+                </span>
+                <span class="game-tier-sub">5–7 steps · Asymmetric</span>
+              </button>
+              <button class="game-tier-card is-difficult" type="button" data-game-diff="difficult" aria-pressed="false" title="Generate a fresh Difficult random round">
+                <span class="game-tier-top">
+                  <span class="game-tier-name">Difficult</span>
+                  <span class="game-tier-mult">1.5×</span>
+                </span>
+                <span class="game-tier-sub">8–12 steps · Tight ε</span>
+              </button>
+            </div>
 
             <div class="game-goal-row" id="game-goal-row" hidden>
               <span class="field-label" style="margin:0;">Goal</span>
@@ -169,7 +191,7 @@
                 <label for="game-fx">Objective function <em class="math">f(x)</em> (custom or Excel formula)</label>
                 <input id="game-fx" type="text" maxlength="220" autocomplete="off" spellcheck="false" placeholder="e.g. x^4 - 14x^3 + 60x^2 - 70x or =LN(A2^2+1)-COS(A2)" />
                 <div class="math-keypad" data-keypad-for="game-fx" role="group" aria-label="Game math symbols keypad"></div>
-                <div class="math-live-preview is-empty" id="game-math-preview" aria-live="polite">Type f(x) or pick a Mission Card</div>
+                <div class="math-live-preview is-empty" id="game-math-preview" aria-live="polite">Type f(x) or pick Easy, Medium, or Difficult above</div>
               </div>
               <div class="game-field">
                 <label for="game-a">Lower <em class="math">a<sub>0</sub></em></label>
@@ -230,6 +252,7 @@
           <div class="game-hud-group">
             <button class="button secondary" id="game-back-setup" type="button">← Setup</button>
             <span class="game-hud-pill is-accent" id="game-hud-step">STEP 1 / 4</span>
+            <span class="game-hud-pill game-diff-pill" id="game-hud-diff" hidden>MEDIUM · 1.25×</span>
             <span class="game-hud-pill" id="game-hud-bracket">Bracket [0, 2]</span>
             <span class="game-hud-pill" id="game-hud-zoom">Zoom 1.0×</span>
           </div>
@@ -283,13 +306,17 @@
               <div class="game-vic-head-row">
                 <div class="game-vic-portrait game-grid-bg" id="game-vic-portrait"></div>
                 <div class="game-vic-head-text">
-                  <span class="game-vic-rank" id="game-vic-rank">RANK S</span>
+                  <div class="game-vic-badges">
+                    <span class="game-vic-rank" id="game-vic-rank">RANK S</span>
+                    <span class="game-diff-pill" id="game-vic-diff" hidden>MEDIUM · 1.25×</span>
+                  </div>
                   <h3 id="game-vic-title">Optimum Trapped Inside Tolerance!</h3>
                 </div>
               </div>
               <div class="game-victory-stats" id="game-vic-stats"></div>
               <div class="game-victory-actions">
-                <button class="button primary" id="game-vic-replay" type="button">↻ Replay</button>
+                <button class="button primary" id="game-vic-next-random" type="button">🎲 Next Random Round</button>
+                <button class="button secondary" id="game-vic-replay" type="button">↻ Replay</button>
                 <button class="button secondary" id="game-vic-print" type="button">Print / PDF</button>
                 <button class="button secondary" id="game-vic-xlsx" type="button">Export Excel</button>
                 <button class="button secondary" id="game-vic-setup" type="button">← Missions</button>
@@ -327,7 +354,10 @@
           <div>
             <h2>Head-to-Head Race · Prof. Gemino (Fibonacci) vs. Prof. Ferrariz (Golden Section)</h2>
           </div>
-          <div class="race-presets" id="race-presets" role="group" aria-label="Quick race presets"></div>
+          <div class="race-setup-top-actions">
+            <div class="race-presets" id="race-presets" role="group" aria-label="Quick race presets"></div>
+            <button class="button secondary race-random-btn" id="race-random-btn" type="button" title="Roll a fresh unimodal random function and start racing">🎲 Random Race</button>
+          </div>
         </div>
         <form class="race-form" id="race-form" novalidate>
           <div class="race-field">
@@ -351,27 +381,44 @@
             <input id="race-eps1" type="text" inputmode="decimal" placeholder="0.05" />
           </div>
           <div class="race-form-actions">
-            <button class="button primary" id="race-start-btn" type="submit">Start Race</button>
             <button class="button secondary" id="race-clear-btn" type="button">Clear</button>
           </div>
         </form>
         <div class="math-keypad" data-keypad-for="race-fx" role="group" aria-label="Race math symbols keypad"></div>
+        <div class="race-predict-bar" id="race-predict-bar" role="group" aria-label="Pick your race winner">
+          <span class="race-predict-label">Who will win?</span>
+          <button class="race-predict-btn is-fib" type="button" data-race-pick="fib" aria-pressed="false">Prof. Gemino (Fib)</button>
+          <button class="race-predict-btn is-gss" type="button" data-race-pick="gss" aria-pressed="false">Prof. Ferrariz (GSS)</button>
+          <button class="race-predict-btn is-tie" type="button" data-race-pick="tie" aria-pressed="false">Tie</button>
+          <span class="race-predict-status" id="race-predict-status">Place your bet, then click ▶ Start Race!</span>
+        </div>
         <p class="form-error" id="race-error" role="alert" hidden></p>
       </section>
 
       <section class="panel race-controls" aria-label="Race playback controls">
         <div class="race-ctrl-group">
-          <button class="button primary" id="race-play-btn" type="button" disabled>▶ Play Race</button>
+          <button class="button primary" id="race-play-btn" type="button">▶ Start Race</button>
+          <button class="button secondary" id="race-prev-btn" type="button" disabled>← Prev</button>
           <button class="button secondary" id="race-step-btn" type="button" disabled>Step →</button>
           <button class="button secondary" id="race-reset-btn" type="button" disabled>↻ Reset</button>
+          <label class="race-speed-wrap" for="race-speed">
+            Speed
+            <select id="race-speed" aria-label="Race playback speed">
+              <option value="0.5">0.5×</option>
+              <option value="1" selected>1×</option>
+              <option value="2">2×</option>
+            </select>
+          </label>
+          <button class="button secondary race-sfx-btn" id="race-sfx-btn" type="button" aria-pressed="true" title="Toggle race sound effects">🔊 SFX</button>
         </div>
-        <div class="race-ctrl-group">
+        <div class="race-ctrl-group race-ctrl-status">
+          <span class="race-lead-banner" id="race-lead-banner" aria-live="polite">Standby · Pick a winner &amp; start!</span>
           <span class="race-step-badge" id="race-step-badge">READY · ENTER f(x) OR PICK A PRESET</span>
         </div>
       </section>
 
       <section class="race-lanes" aria-label="Synchronized race plots">
-        <article class="panel race-lane is-fib">
+        <article class="panel race-lane is-fib" id="race-fib-lane">
           <div class="race-lane-head">
             <div class="race-avatar" id="race-fib-avatar"></div>
             <div class="race-lane-meta">
@@ -395,7 +442,7 @@
           </div>
         </article>
 
-        <article class="panel race-lane is-gss">
+        <article class="panel race-lane is-gss" id="race-gss-lane">
           <div class="race-lane-head">
             <div class="race-avatar" id="race-gss-avatar"></div>
             <div class="race-lane-meta">
@@ -421,8 +468,11 @@
       </section>
 
       <section class="panel race-verdict" id="race-verdict" hidden aria-live="polite">
-        <div>
-          <h3 id="race-verdict-title">Race Complete!</h3>
+        <div class="race-verdict-body">
+          <div class="race-verdict-head">
+            <h3 id="race-verdict-title">Race Complete!</h3>
+            <span class="race-predict-badge" id="race-predict-badge" hidden></span>
+          </div>
           <p id="race-verdict-detail"></p>
         </div>
         <button class="button secondary" id="race-replay-btn" type="button">↻ Replay Race</button>
@@ -493,6 +543,28 @@
       <div class="welcome-nav-btns">
         <button class="button secondary" id="welcome-prev-btn" type="button">← Back</button>
         <button class="button primary" id="welcome-next-btn" type="button">Next →</button>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- Interactive Workspace Spotlight Tour (Prof. Gemino) -->
+<div class="spotlight-tour" id="spotlight-tour" hidden role="dialog" aria-modal="true" aria-labelledby="spotlight-title">
+  <div class="spotlight-hole" id="spotlight-hole" aria-hidden="true"></div>
+  <div class="spotlight-card" id="spotlight-card">
+    <div class="spotlight-head">
+      <div class="spotlight-portrait" id="spotlight-portrait" aria-hidden="true"></div>
+      <div class="spotlight-meta">
+        <span class="spotlight-kicker" id="spotlight-kicker">PROF. GEMINO · 01 / 06</span>
+        <h3 id="spotlight-title">Set-up Panel</h3>
+      </div>
+      <button class="button secondary spotlight-skip-btn" id="spotlight-skip-btn" type="button">Skip</button>
+    </div>
+    <p class="spotlight-body" id="spotlight-body"></p>
+    <div class="spotlight-footer">
+      <div class="spotlight-dots" id="spotlight-dots" aria-hidden="true"></div>
+      <div class="spotlight-actions">
+        <button class="button secondary" id="spotlight-prev-btn" type="button">← Back</button>
+        <button class="button primary" id="spotlight-next-btn" type="button">Next →</button>
       </div>
     </div>
   </div>

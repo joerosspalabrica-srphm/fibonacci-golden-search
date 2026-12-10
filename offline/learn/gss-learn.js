@@ -2,7 +2,7 @@ const GSS_LEARN_STEPS = [
   { short: '1. Interval & Shrinkage', pill: 'Setup & Shrinkage', stage: 'STEP 1: CONSTANT RATIO <span class="math-sym">p</span> &amp; BRACKET SHRINKAGE', side: 'Formula & controls' },
   { short: '2. Derive Golden Ratio', pill: 'Deriving p', stage: 'STEP 2: DERIVING <span class="math-sym">p = (3 &minus; &radic;5)/2</span> FROM POINT REUSE', side: 'Interactive proof' },
   { short: '3. Compare & Predict', pill: 'Compare & Reuse', stage: 'STEP 3: COMPARE <span class="math-sym">f(a<sub>i+1</sub>)</span> VS. <span class="math-sym">f(b<sub>i+1</sub>)</span> &amp; REUSE', side: 'Predict & decide' },
-  { short: '4. Converge & Compare', pill: 'Convergence', stage: 'STEP 4: SHRINK TO <span class="math-sym">b &minus; a &lt; ε</span> &amp; GSS VS. FIBONACCI', side: 'Convergence summary' },
+  { short: '4. Converge & Compare', pill: 'Convergence', stage: 'STEP 4: SHRINK TO <span class="math-sym">b &minus; a &le; ε</span> &amp; GSS VS. FIBONACCI', side: 'Convergence summary' },
   { short: '5. Formula Reference', pill: 'Formula Reference', stage: 'STEP 5: GOLDEN SECTION SEARCH FORMULA REFERENCE', side: 'Quick summary' },
 ];
 
@@ -409,7 +409,7 @@ function renderGssLearnRightPanel() {
     }
 
     if (!steps.length) {
-      body.innerHTML = `<div class="learn-callout-note">Starting width ${format(b - a)} already satisfies width &lt; &epsilon; (${format(tolerance)}). Decrease &epsilon; in Step 1 to compare points.</div>`;
+      body.innerHTML = `<div class="learn-callout-note">Starting width ${format(b - a)} already satisfies width &le; &epsilon; (${format(tolerance)}). Decrease &epsilon; in Step 1 to compare points.</div>`;
       return;
     }
 
@@ -504,10 +504,10 @@ function renderGssLearnRightPanel() {
     body.innerHTML = `
       <div class="learn-result-card">
         <span class="learn-mini-kicker">STOPPING CRITERION</span>
-        <div class="learn-formula-eq">b<sub>k</sub> &minus; a<sub>k</sub> &lt; &epsilon; &nbsp;&rArr;&nbsp; STOP</div>
+        <div class="learn-formula-eq">b<sub>k</sub> &minus; a<sub>k</sub> &le; &epsilon; &nbsp;&rArr;&nbsp; STOP</div>
         <div class="learn-result-box">
           Final bracket <strong>${interval(result.finalInterval)}</strong> at Iter <strong>${stopIter}</strong><br>
-          Width <strong>${format(result.finalWidth, 6)}</strong> &lt; &epsilon; (${format(tolerance)})
+          Width <strong>${format(result.finalWidth, 6)}</strong> &le; &epsilon; (${format(tolerance)})
         </div>
         <div class="learn-result-box">
           Midpoint estimate: <strong>${format(result.approxOptimum, 6)}</strong> &middot; f(x*) &approx; <strong>${format(result.approxValue, 6)}</strong>
@@ -582,8 +582,8 @@ function renderGssFormulaReference(sub) {
         <span class="cheat-num">5</span>
         <div>
           <h3>Stopping Rule &amp; Excel Implementation</h3>
-          <div class="cheat-math">Stop when b &minus; a &lt; &epsilon;, &nbsp;&nbsp;x* &approx; ${learnFractionHtml('a + b', '2')} = ${format(result.approxOptimum, 6)}</div>
-          <p>Excel endpoints (${isMax ? 'Max' : 'Min'}): <code class="nowrap">a<sub>next</sub> = IF(f(a<sub>1</sub>)${isMax ? '&gt;' : '&lt;'}f(b<sub>1</sub>), a, a<sub>1</sub>)</code>, <code class="nowrap">b<sub>next</sub> = IF(f(a<sub>1</sub>)${isMax ? '&gt;' : '&lt;'}f(b<sub>1</sub>), b<sub>1</sub>, b)</code>, <code class="nowrap">Status = IF(b&minus;a &lt; &epsilon;, "STOP", "CONTINUE")</code>.</p>
+          <div class="cheat-math">Stop when b &minus; a &le; &epsilon;, &nbsp;&nbsp;x* &approx; ${learnFractionHtml('a + b', '2')} = ${format(result.approxOptimum, 6)}</div>
+          <p>Excel endpoints (${isMax ? 'Max' : 'Min'}): <code class="nowrap">a<sub>next</sub> = IF(f(a<sub>1</sub>)${isMax ? '&gt;' : '&lt;'}f(b<sub>1</sub>), a, a<sub>1</sub>)</code>, <code class="nowrap">b<sub>next</sub> = IF(f(a<sub>1</sub>)${isMax ? '&gt;' : '&lt;'}f(b<sub>1</sub>), b<sub>1</sub>, b)</code>, <code class="nowrap">Status = IF(b&minus;a &lt;= &epsilon;, "STOP", "CONTINUE")</code>.</p>
         </div>
       </div>
     </div>`;
@@ -973,8 +973,8 @@ function paintGssLearnFrame() {
   const activeCount = Math.max(1, Math.ceil(widths.length * clamp01(progress * 1.1)));
   const reached = progress >= 0.78;
   const capHtml = reached
-    ? `<p class="learn-caption-bar is-ok">Tolerance reached. Width ${format(result.finalWidth, 4)} &lt; &epsilon; (${format(tolerance)}) at Iter ${result.tableRows.at(-1)?.iteration ?? 0}. Midpoint estimate: ${format(result.approxOptimum, 4)}.</p>`
-    : `<p class="learn-caption-bar">Shrinking bracket: width = ${format(curB - curA, 4)} &rarr; target &lt; &epsilon; (${format(tolerance)})&hellip;</p>`;
+    ? `<p class="learn-caption-bar is-ok">Tolerance reached. Width ${format(result.finalWidth, 4)} &le; &epsilon; (${format(tolerance)}) at Iter ${result.tableRows.at(-1)?.iteration ?? 0}. Midpoint estimate: ${format(result.approxOptimum, 4)}.</p>`
+    : `<p class="learn-caption-bar">Shrinking bracket: width = ${format(curB - curA, 4)} &rarr; target &le; &epsilon; (${format(tolerance)})&hellip;</p>`;
   sub.innerHTML = `<div class="learn-telescope">${widths.map((r, i) => {
       const isLast = r.status === 'STOP';
       const lit = i < activeCount;
@@ -1019,7 +1019,7 @@ function renderGssLearnCalcBoard() {
       pillLabels = ['1. Ratio p', '2. Width Decay', '3. Shrinks'];
       coachLines = [
         'Golden Section locks onto one universal constant: p = (3 − √5)/2 ≈ 0.381966 on every iteration.',
-        `Multiply the starting width (${format(b - a, 3)}) by 0.618034 repeatedly until width < ε (${format(tolerance, 3)}).`,
+        `Multiply the starting width (${format(b - a, 3)}) by 0.618034 repeatedly until width ≤ ε (${format(tolerance, 3)}).`,
         `No upfront N or final ε₁ split needed — your bracket converges in ${result.steps.length} shrink${result.steps.length === 1 ? '' : 's'}!`,
       ];
       bodyHtml = `
@@ -1033,7 +1033,7 @@ function renderGssLearnCalcBoard() {
         </div>
         <div class="lcb-step" data-lcb-jump="1" tabindex="0" data-lcb-on="0.38" data-lcb-hot="0.72" data-lcb-seek="0.71">
           <span class="lcb-tag">Step 2 · Bracket Width After <span class="math-sym">k</span> Shrinks</span>
-          <div class="lcb-math">w<sub>k</sub> = (0.618034)<sup>k</sup> &middot; (${format(b - a, 4)}) <span class="lcb-part" data-part-at="0.46">&rarr; ${lcbNum(result.finalWidth, 0.46, 0.68, 5, b - a)} &lt; ${format(tolerance, 4)}</span></div>
+          <div class="lcb-math">w<sub>k</sub> = (0.618034)<sup>k</sup> &middot; (${format(b - a, 4)}) <span class="lcb-part" data-part-at="0.46">&rarr; ${lcbNum(result.finalWidth, 0.46, 0.68, 5, b - a)} &le; ${format(tolerance, 4)}</span></div>
           <div class="lcb-note">Each iteration trims 38.2% off the bracket and keeps 61.8%.</div>
         </div>
         <div class="lcb-step is-ok" data-lcb-jump="2" tabindex="0" data-lcb-on="0.72" data-lcb-hot="2" data-lcb-seek="1">
@@ -1043,7 +1043,8 @@ function renderGssLearnCalcBoard() {
     } else if (idx === 1) {
       const lhs = 1 - 2 * testP;
       const rhs = testP * (1 - testP);
-      const gapErr = Math.abs(lhs - rhs);
+      const rawGap = Math.abs(lhs - rhs);
+      const gapErr = rawGap < 1e-12 ? 0 : rawGap;
       const isGolden = gapErr < 0.004;
       pillLabels = ['1. Reuse Rule', `2. Test p=${format(testP, 3)}`, '3. Exact Root'];
       coachLines = [
@@ -1158,21 +1159,21 @@ function renderGssLearnCalcBoard() {
         } else {
           pillLabels = ['1. Converged'];
           coachLines = ['Starting width already meets tolerance ε — decrease ε in Step 1 to practice elimination.'];
-          bodyHtml = `<div class="lcb-step is-ok" data-lcb-jump="0" tabindex="0" data-lcb-on="0" data-lcb-hot="2" data-lcb-seek="1"><span class="lcb-tag">Already Converged</span><div class="lcb-math">Width ${format(b - a, 4)} &lt; &epsilon; (${format(tolerance, 4)}).</div></div>`;
+          bodyHtml = `<div class="lcb-step is-ok" data-lcb-jump="0" tabindex="0" data-lcb-on="0" data-lcb-hot="2" data-lcb-seek="1"><span class="lcb-tag">Already Converged</span><div class="lcb-math">Width ${format(b - a, 4)} &le; &epsilon; (${format(tolerance, 4)}).</div></div>`;
         }
       }
     } else if (idx === 3) {
       const fin = result.finalInterval;
       pillLabels = ['1. Stop Check', '2. Estimate x*'];
       coachLines = [
-        `Once bracket width (${format(result.finalWidth, 5)}) drops below ε (${format(tolerance, 4)}), Golden Section stops immediately!`,
+        `Once bracket width (${format(result.finalWidth, 5)}) reaches width ≤ ε (${format(tolerance, 4)}), Golden Section stops immediately!`,
         `Midpoint x* ≈ ${format(result.approxOptimum, 5)} with f(x*) ≈ ${format(result.approxValue, 5)} bounds error to ±${format(result.finalWidth / 2, 5)}.`,
       ];
       bodyHtml = `
         <div class="lcb-step" data-lcb-jump="0" tabindex="0" data-lcb-on="0.05" data-lcb-hot="0.48" data-lcb-seek="0.47">
-          <span class="lcb-tag">Step 1 · Stopping Condition Met (<span class="math-sym">b &minus; a &lt; &epsilon;</span>)</span>
+          <span class="lcb-tag">Step 1 · Stopping Condition Met (<span class="math-sym">b &minus; a &le; &epsilon;</span>)</span>
           <div class="lcb-math">Final Bracket: <strong>[${format(fin.a, 5)}, ${format(fin.b, 5)}]</strong></div>
-          <div class="lcb-math">Width = ${lcbNum(result.finalWidth, 0.14, 0.44, 5, b - a)} &lt; &epsilon; (${format(tolerance, 4)}) &rarr; <strong>STOP</strong></div>
+          <div class="lcb-math">Width = ${lcbNum(result.finalWidth, 0.14, 0.44, 5, b - a)} &le; &epsilon; (${format(tolerance, 4)}) &rarr; <strong>STOP</strong></div>
         </div>
         <div class="lcb-step is-ok" data-lcb-jump="1" tabindex="0" data-lcb-on="0.48" data-lcb-hot="2" data-lcb-seek="1">
           <span class="lcb-tag">Step 2 · Approximate ${isMax ? 'Maximizer' : 'Minimizer'} <span class="math-sym">x*</span> &amp; <span class="math-sym">f(x*)</span></span>

@@ -45,8 +45,8 @@ function renderHistory() {
     element('rows').innerHTML = tableRows.map(row => {
       const stop = row.status === 'STOP';
       const title = stop
-        ? `Width ${format(row.width, 6)} < ε (${tolLabel}) — STOP`
-        : `Width ${format(row.width, 6)} ≥ ε (${tolLabel}) — CONTINUE`;
+        ? `Width ${format(row.width, 6)} ≤ ε (${tolLabel}) — STOP`
+        : `Width ${format(row.width, 6)} > ε (${tolLabel}) — CONTINUE`;
       const decisionHtml = row.decision === 'left' ? 'Keep [a, b<sub>i+1</sub>]' : 'Keep [a<sub>i+1</sub>, b]';
       return `<tr data-step="${row.stepIndex}" data-stop-row="${stop ? '1' : '0'}"><th scope="row"><button type="button" aria-label="Show iteration ${row.iteration}">${row.iteration}</button></th><td>${format(row.a, 6)}</td><td>${format(row.b, 6)}</td><td>${format(row.aNext, 6)}</td><td>${format(row.bNext, 6)}</td><td>${format(row.fANext, 6)}</td><td>${format(row.fBNext, 6)}</td><td>${format(row.width, 6)}</td><td><span class="interval-cell">${decisionHtml}</span></td><td><span class="status-badge ${stop ? 'is-stop' : 'is-continue'}" title="${title}">${row.status}</span></td></tr>`;
     }).join('');

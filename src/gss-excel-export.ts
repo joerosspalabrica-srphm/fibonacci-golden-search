@@ -142,7 +142,7 @@ export function buildGssExcelExport(result: GssResult, expression: string) {
 
   const footerStart = 13 + tableRows.length + 1;
   const stopIter = tableRows.at(-1)?.iteration ?? 0;
-  const noteText = `The interval width becomes less than ε = ${format(input.tolerance)} at Iteration ${stopIter}. The estimated ${optWord} is the midpoint of the final bracket: x* ≈ ${format(approxOptimum, 6)}.`;
+  const noteText = `The interval width satisfies b − a ≤ ε = ${format(input.tolerance)} at Iteration ${stopIter}. The estimated ${optWord} is the midpoint of the final bracket: x* ≈ ${format(approxOptimum, 6)}.`;
 
   rows.push(gssRowXml(footerStart, 22, gssCell('A' + footerStart, 'FINAL APPROXIMATION', 10)));
   rows.push(
